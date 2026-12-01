@@ -25,7 +25,7 @@
       "src": "https://github.com/linrongbin16/gitlinker.nvim"
     },
     "gitsigns.nvim": {
-      "rev": "166c03131e6a3528f692dd89f37668d991f17baa",
+      "rev": "8ea60d7e3a4379bc1700231d4e5c8869175a6967",
       "src": "https://github.com/lewis6991/gitsigns.nvim"
     },
     "haskell-tools.nvim": {
@@ -34,7 +34,7 @@
       "version": "11.0.0 - 12.0.0"
     },
     "neogit": {
-      "rev": "0468adaa4af22ede35c0df6bdd81e93a9c217733",
+      "rev": "dc6b89a38d9d96d4e8beaf2bb0221f909082bff7",
       "src": "https://github.com/NeogitOrg/neogit"
     },
     "nvim-cmp": {
