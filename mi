@@ -103,10 +103,11 @@ HELP
       ;;
     install)
       cat <<'HELP'
-Usage: mi install [--preset NAME]
+Usage: mi install [--preset NAME] [--dry-run]
 
 Install configured system packages and deploy configuration.
 Host profile only; package operations depend on the detected distribution.
+--dry-run prints the resolved package and deployment plan without changes.
 
 Environment:
   DISTRO            Override detected distribution.
@@ -115,6 +116,7 @@ Environment:
 Example:
   mi install
   mi install --preset potato
+  mi install --preset potato --dry-run
 
 Local package overrides: $HOME/.config/mi/overrides/<manifest>.packages
 Use +name to add and -name to exclude; exclusions win.
@@ -245,6 +247,13 @@ fi
 if [[ "${1:-}" == install || "${1:-}" == deploy || "${1:-}" == update ]]; then
   command_name="$1"
   shift
+  dry_run=0
+  # Accept either order of the two install options, without exposing an
+  # environment variable that could accidentally change a real installation.
+  if [[ "$command_name" == install && "${1:-}" == --dry-run ]]; then
+    dry_run=1
+    shift
+  fi
   if [[ "${1:-}" == --preset ]]; then
     [[ $# -ge 2 ]] || { red "Missing preset name."; exit 1; }
     MI_PRESET="$2"
@@ -256,11 +265,16 @@ if [[ "${1:-}" == install || "${1:-}" == deploy || "${1:-}" == update ]]; then
   fi
   export MI_PRESET="${MI_PRESET:-default}"
   mi_validate_preset "$here" "$MI_PRESET" || exit 1
+  if [[ "$command_name" == install && "${1:-}" == --dry-run && "$dry_run" == 0 ]]; then
+    dry_run=1
+    shift
+  fi
   if [[ "$command_name" != deploy && $# -gt 0 ]]; then
     red "Unexpected arguments for $command_name."
     exit 1
   fi
   set -- "$command_name" "$@"
+  if [[ "$dry_run" == 1 ]]; then set -- "$@" --dry-run; fi
 fi
 
 # Validate positional package names before preparing directories.
@@ -317,7 +331,7 @@ if [[ "${1:-}" == deploy && -n "${MI_PACKAGES:-}" ]]; then
   export XDG_CONFIG_HOME="$HOME/.config"
 fi
 
-if [[ "${1:-}" != localoverride ]]; then
+if [[ "${1:-}" != localoverride && ! ( "${1:-}" == install && "${2:-}" == --dry-run ) ]]; then
   bash "${here}/modules/prepare.sh" || exit 1
 fi
 

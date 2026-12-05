@@ -18,6 +18,10 @@ install_paru()
 mi_install_packages() {
   local -a install_packages=()
   mi_load_install_list "$here/../profiles/${MI_PRESET:-default}/arch.packages" install_packages || return 1
+  if [[ "${1:-}" == --dry-run ]]; then
+    mi_print_install_list "paru packages" "${install_packages[@]}"
+    return 0
+  fi
   (( ${#install_packages[@]} > 0 )) || return 0
   command -v paru >/dev/null || install_paru || return 1
   paru -S --needed --noconfirm "${install_packages[@]}"

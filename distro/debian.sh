@@ -6,6 +6,12 @@ mi_install_packages() {
   mi_load_install_list "$here/../profiles/${MI_PRESET:-default}/debian.packages" install_packages || return 1
   local -a apt_packages=()
   mi_load_install_list "$here/../profiles/${MI_PRESET:-default}/debian-apt.packages" apt_packages || return 1
+  if [[ "${1:-}" == --dry-run ]]; then
+    printf 'apt: update and system-wide upgrade\n'
+    mi_print_install_list "apt packages" "${apt_packages[@]}"
+    mi_print_install_list "Homebrew packages" "${install_packages[@]}"
+    return 0
+  fi
   sudo apt update || return
   sudo apt upgrade -y || return
   if (( ${#apt_packages[@]} > 0 )); then

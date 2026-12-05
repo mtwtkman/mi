@@ -46,6 +46,21 @@ existing packages or change configuration contents. System-wide update/purge
 semantics are unchanged. Debian continues to use apt and Homebrew.
 The default preset retains all configuration packages automatically.
 
+## Preview installation
+
+```sh
+./mi install --dry-run
+./mi install --preset potato --dry-run
+```
+
+The preview uses the same preset and local package override resolution as
+installation. It lists explicit package requests by package manager, selected
+configuration packages, preset payload overrides, and Boxkit/service actions.
+It does not create directories, invoke package managers, install dependencies,
+modify files, or activate services. It does not query installed versions or
+calculate transitive dependencies. Debian's existing system-wide apt upgrade
+is indicated separately.
+
 ## Overrides
 
 For machine-specific installation choices, create one or more files under
