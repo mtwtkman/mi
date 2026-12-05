@@ -24,6 +24,19 @@ for location in "$repo"/packages/*/location; do
   esac
 done
 
+# Positional selection preserves host link mode and leaves other packages alone.
+DISTRO=arch MI_PACKAGES= MI_PROFILE=host MI_DEPLOY_MODE=link bash "$repo/mi" deploy neovim git
+test -L "$HOME/.config/nvim" || fail "Selected Neovim link missing"
+test -L "$HOME/.config/git" || fail "Selected Git link missing"
+test ! -e "$HOME/.config/opencode" || fail "Unselected OpenCode deployed"
+if DISTRO=arch bash "$repo/mi" deploy opencode nonexistent-package; then
+  fail "Unknown package accepted"
+fi
+test ! -e "$HOME/.config/opencode" || fail "Invalid selection partially deployed"
+if DISTRO=arch MI_PACKAGES=git bash "$repo/mi" deploy neovim; then
+  fail "Conflicting selections accepted"
+fi
+
 # Use the normal CLI, but never invoke install/update/purge.
 DISTRO=arch bash "$repo/mi" deploy
 test -L "$HOME/.config/nvim" || fail "Neovim link missing"

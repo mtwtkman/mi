@@ -15,7 +15,7 @@ deploy_settings()
   blue "Deploy configs."
   local target
   local -a packages=()
-  mi_select_packages "$here/.." || return 1
+  mi_select_packages "$here/.." profile "$@" || return 1
   for target in "${packages[@]}"
   do
     blue "Deploy ${target} configs."
@@ -26,7 +26,7 @@ deploy_settings()
       return 1
     fi
   done
-  if [ "$(uname -s)" = Linux ] && [ "${MI_PROFILE:-host}" != container ] && [[ -z "${MI_PACKAGES:-}" ]]; then
+  if [ "$(uname -s)" = Linux ] && [ "${MI_PROFILE:-host}" != container ] && [[ -z "${MI_PACKAGES:-}" ]] && (( $# == 0 )); then
     bash "${here}/../modules/linux_user.sh" || return 1
   fi
   green "Done."
@@ -43,7 +43,7 @@ perform()
       fi
       deploy_settings
       ;;
-    deploy) deploy_settings;;
+    deploy) shift; deploy_settings "$@";;
     update)
       local failed=0
       blue "Updating system packages."

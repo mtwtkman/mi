@@ -5,8 +5,12 @@ mi_select_packages() {
   local repo="${1:?Repository root required}"
   local selection="${2:-profile}"
   local package_dir package
+  shift
+  if (( $# > 0 )); then shift; fi
   packages=()
-  if [[ -n "${MI_PACKAGES:-}" ]]; then
+  if (( $# > 0 )); then
+    packages=("$@")
+  elif [[ -n "${MI_PACKAGES:-}" ]]; then
     read -r -a packages <<< "${MI_PACKAGES}"
   elif [[ "$selection" != all && "${MI_PROFILE:-host}" == container ]]; then
     packages=(git opencode neovim)
