@@ -38,6 +38,7 @@ jobs:
           bash tests/preset.sh
           bash tests/overrides.sh
           bash tests/localoverride.sh
+          bash tests/dry-run.sh
           bash tests/boxkit.sh
           bash tests/enter-box.sh
           bash tests/box-midep.sh
