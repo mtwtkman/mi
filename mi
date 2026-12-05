@@ -12,6 +12,7 @@ Commands:
   sweep      Review and delete Mi backups (all packages by default).
              Use -f or --force to skip interactive confirmation.
   preset     Show or set the saved host preset (default or potato).
+  localoverride  Generate local package override templates.
   --help     Show this help message.
 
 Run 'mi <command> --help' for command-specific usage.
@@ -61,6 +62,18 @@ HELP
 
 show_command_help() {
   case "$1" in
+    localoverride)
+      cat <<'HELP'
+Usage: mi localoverride init [--preset NAME]
+
+Create commented package override templates for the current distribution.
+Existing files are never overwritten. Debian/Ubuntu generates both apt
+and Homebrew templates. The preset is selected by --preset, MI_PRESET,
+the saved host preset, or default, in that order.
+
+Destination: $HOME/.config/mi/overrides/
+HELP
+      ;;
     deploy)
       cat <<'HELP'
 Usage: mi deploy [--preset NAME] [package ...]
@@ -170,7 +183,7 @@ if [[ $# -eq 0 || ( $# -eq 1 && ( "$1" == --help || "$1" == -h || "$1" == help )
 fi
 if [[ $# -eq 2 && ( "$2" == --help || "$2" == -h ) ]]; then
   case "$1" in
-    deploy|install|update|purge|sweep)
+    deploy|install|update|purge|sweep|localoverride)
       show_command_help "$1"
       exit 0
       ;;
@@ -304,7 +317,9 @@ if [[ "${1:-}" == deploy && -n "${MI_PACKAGES:-}" ]]; then
   export XDG_CONFIG_HOME="$HOME/.config"
 fi
 
-bash "${here}/modules/prepare.sh" || exit 1
+if [[ "${1:-}" != localoverride ]]; then
+  bash "${here}/modules/prepare.sh" || exit 1
+fi
 
 if [ "${MI_PROFILE:-host}" = container ]; then
   export MI_DEPLOY_MODE="${MI_DEPLOY_MODE:-copy}"
@@ -326,6 +341,11 @@ if [ "$distro" = autodetect ]; then
     red "Cannot detect OS distribution."
     exit 1
   fi
+fi
+
+if [[ "${1:-}" == localoverride ]]; then
+  shift
+  exec bash "${here}/modules/localoverride.sh" "$distro" "$@"
 fi
 
 cmd=""
