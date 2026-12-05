@@ -53,6 +53,17 @@ For machine-specific installation choices, create one or more files under
 installation manifests: `arch.packages`, `debian-apt.packages`,
 `debian.packages` (Homebrew), or `macos.packages`.
 
+Generate templates for the detected distribution (without overwriting existing files):
+
+```sh
+./mi localoverride init
+./mi localoverride init --preset potato
+```
+
+The generated files contain commented exclusions for each package in the
+selected preset, plus an addition example. They do not change installation
+behavior until edited. Debian/Ubuntu generates both apt and Homebrew files.
+
 Example `arch.packages`:
 
 ```text
