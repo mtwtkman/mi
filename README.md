@@ -26,6 +26,26 @@ Positional package names skip host user-service activation and cannot be combine
 
 For container configuration, use `MI_PROFILE=container ./mi deploy`.
 
+## Host presets
+
+```sh
+./mi install --preset potato
+./mi deploy --preset potato
+./mi preset set potato
+./mi preset
+./mi preset set default
+MI_PRESET=potato ./mi install
+```
+
+Priority: explicit `--preset NAME` (immediately after the command), then
+`MI_PRESET`, then `~/.config/mi/preset`, then `default`.
+The saved preset is not inherited by container or MI_PACKAGES deployments.
+Explicit deploy package names still override the preset's deployment list.
+Potato omits Boxkit install/update and container tooling; it does not uninstall
+existing packages or change configuration contents. System-wide update/purge
+semantics are unchanged. Debian continues to use apt and Homebrew.
+The default preset retains all configuration packages automatically.
+
 ## Documentation
 
 - [Backup cleanup](docs/backup-cleanup.md)

@@ -16,36 +16,10 @@ install_paru()
 }
 
 mi_install_packages() {
+  local -a install_packages=()
+  mi_load_package_list "$here/../profiles/${MI_PRESET:-default}/arch.packages" install_packages || return 1
   command -v paru >/dev/null || install_paru || return 1
-  paru -S --needed --noconfirm \
-    bash \
-    bash-completion \
-    bash-language-server \
-    crun \
-    foot \
-    podman \
-    podman-compose \
-    fd \
-    fzf \
-    gcc \
-    jaq \
-    kanshi \
-    libnotify \
-    lua \
-    luarocks \
-    make \
-    mako \
-    man-db \
-    neovim \
-    openssh \
-    rebuild-detector \
-    ripgrep \
-    slirp4netns \
-    sway-audio-idle-inhibit-git \
-    tmux \
-    ttf-hack-nerd \
-    unzip \
-    wl-clipboard
+  paru -S --needed --noconfirm "${install_packages[@]}"
 }
 
 mi_update_packages() {
