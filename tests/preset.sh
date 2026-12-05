@@ -17,13 +17,19 @@ bash "$repo/mi" preset set potato
 [[ "$(bash "$repo/mi" preset)" == potato ]]
 # Test installer without touching the real host: direct distro invocation
 # with container profile suppresses service management.
-MI_PRESET=potato MI_PROFILE=container bash "$repo/distro/arch.sh" install
+HOME="$tmp/container-home" XDG_CONFIG_HOME="$tmp/container-home/.config" \
+  MI_PRESET=potato MI_PROFILE=container bash "$repo/distro/arch.sh" install
 grep -q 'bash bash-completion foot' "$MI_TEST_LOG"
 if grep -Eq 'podman|crun|slirp4netns' "$MI_TEST_LOG"; then exit 1; fi
-# Isolated host deployment, positional selection bypasses service activation.
-bash "$repo/mi" deploy --preset potato bash
+# Verify the saved preset in a fresh host HOME; never activate real services.
+unset XDG_RUNTIME_DIR
+bash "$repo/mi" deploy
 [[ -L "$HOME/.bashrc" ]]
+[[ -L "$HOME/.config/nvim" ]]
 [[ ! -e "$HOME/.config/opencode" ]]
+# Explicit selection overrides the preset.
+bash "$repo/mi" deploy --preset potato opencode
+[[ -L "$HOME/.config/opencode" ]]
 if bash "$repo/mi" deploy --preset invalid; then exit 1; fi
 source "$repo/modules/select_packages.sh"
 MI_PRESET=potato mi_select_packages "$repo" profile
