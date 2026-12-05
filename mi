@@ -41,6 +41,7 @@ Environment:
 
 Examples:
   mi deploy
+  mi deploy neovim git
   MI_PROFILE=container mi deploy
   MI_PACKAGES="neovim git" HOME=./.boxkit/home mi deploy
   mi sweep -f
@@ -60,9 +61,12 @@ show_command_help() {
   case "$1" in
     deploy)
       cat <<'HELP'
-Usage: mi deploy
+Usage: mi deploy [package ...]
 
 Deploy managed configuration files.
+Specify package names to deploy only those packages using the normal profile
+and deployment mode, without activating host user services.
+Cannot be combined with MI_PACKAGES.
 
 Environment:
   MI_PROFILE        host (default) or container; container copies git,
@@ -77,6 +81,7 @@ Environment:
 
 Examples:
   mi deploy
+  mi deploy neovim git
   MI_PROFILE=container mi deploy
   MI_PACKAGES="neovim git" HOME=./.boxkit/home mi deploy
 HELP
@@ -194,6 +199,16 @@ source "${here}/modules/message.sh"
 if [ "${1:-}" = sweep ]; then
   shift
   exec bash "${here}/modules/sweep.sh" "$@"
+fi
+
+# Validate positional package names before preparing directories.
+if [[ "${1:-}" == deploy && $# -gt 1 ]]; then
+  if [[ -n "${MI_PACKAGES:-}" ]]; then
+    red "Cannot combine positional deploy packages with MI_PACKAGES."
+    exit 1
+  fi
+  source "${here}/modules/select_packages.sh"
+  mi_select_packages "$here" profile "${@:2}" || exit 1
 fi
 
 # Selected packages are copied to the requested HOME, not linked to this checkout.
