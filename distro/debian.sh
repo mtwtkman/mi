@@ -2,9 +2,13 @@
 here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 
 mi_install_packages() {
+  local -a install_packages=()
+  mi_load_package_list "$here/../profiles/${MI_PRESET:-default}/debian.packages" install_packages || return 1
+  local -a apt_packages=()
+  mi_load_package_list "$here/../profiles/${MI_PRESET:-default}/debian-apt.packages" apt_packages || return 1
   sudo apt update || return
   sudo apt upgrade -y || return
-  sudo apt install -y git build-essential || return
+  sudo apt install -y "${apt_packages[@]}" || return
 
   local brew_bin
   if command -v brew >/dev/null 2>&1; then
@@ -21,20 +25,7 @@ mi_install_packages() {
     fi
   fi
 
-  "$brew_bin" install \
-    bash \
-    bat \
-    podman \
-    podman-compose \
-    fd \
-    fzf \
-    gcc \
-    jaq \
-    make \
-    man-db \
-    neovim \
-    ripgrep \
-    tmux
+  "$brew_bin" install "${install_packages[@]}"
 }
 
 mi_update_packages() {

@@ -2,24 +2,10 @@
 here="$(readlink -f $(dirname ${BASH_SOURCE[0]}))"
 
 mi_install_packages() {
+  local -a install_packages=()
+  mi_load_package_list "$here/../profiles/${MI_PRESET:-default}/macos.packages" install_packages || return 1
   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" || return 1
-  /opt/homebrew/bin/brew install \
-    bash \
-    bash-completion \
-    bash-language-server \
-    fd \
-    fzf \
-    gcc \
-    git \
-    jaq \
-    make \
-    man-db \
-    neovim \
-    openssh \
-    docker \
-    docker-compose \
-    ripgrep \
-    tmux
+  /opt/homebrew/bin/brew install "${install_packages[@]}"
 }
 
 mi_update_packages() {

@@ -11,11 +11,13 @@ Commands:
   purge      Remove unneeded system packages (host only).
   sweep      Review and delete Mi backups (all packages by default).
              Use -f or --force to skip interactive confirmation.
+  preset     Show or set the saved host preset (default or potato).
   --help     Show this help message.
 
 Run 'mi <command> --help' for command-specific usage.
 
 Environment:
+  MI_PRESET         default or potato; overrides the saved host preset.
   MI_PROFILE        host (default) or container.
                     container permits deploy only and defaults to copying
                     git, opencode and neovim configuration.
@@ -61,7 +63,7 @@ show_command_help() {
   case "$1" in
     deploy)
       cat <<'HELP'
-Usage: mi deploy [package ...]
+Usage: mi deploy [--preset NAME] [package ...]
 
 Deploy managed configuration files.
 Specify package names to deploy only those packages using the normal profile
@@ -88,7 +90,7 @@ HELP
       ;;
     install)
       cat <<'HELP'
-Usage: mi install
+Usage: mi install [--preset NAME]
 
 Install configured system packages and deploy configuration.
 Host profile only; package operations depend on the detected distribution.
@@ -99,6 +101,7 @@ Environment:
 
 Example:
   mi install
+  mi install --preset potato
 HELP
       ;;
     update)
@@ -199,6 +202,49 @@ source "${here}/modules/message.sh"
 if [ "${1:-}" = sweep ]; then
   shift
   exec bash "${here}/modules/sweep.sh" "$@"
+fi
+
+# Presets are independent of the host/container execution profile.
+source "${here}/modules/preset.sh"
+preset_file="$HOME/.config/mi/preset"
+if [[ "${1:-}" == preset ]]; then
+  case "$#" in
+    1)
+      saved=default
+      if [[ -f "$preset_file" ]]; then saved="$(cat "$preset_file")" || exit 1; fi
+      mi_validate_preset "$here" "$saved" || exit 1
+      printf '%s\n' "$saved"
+      ;;
+    3)
+      [[ "$2" == set ]] || exit 1
+      mi_validate_preset "$here" "$3" || exit 1
+      mkdir -p -- "$(dirname -- "$preset_file")" || exit 1
+      printf '%s\n' "$3" > "$preset_file" || exit 1
+      ;;
+    *) printf 'Usage: mi preset [set NAME]\n' >&2; exit 1 ;;
+  esac
+  exit 0
+fi
+
+if [[ "${1:-}" == install || "${1:-}" == deploy || "${1:-}" == update ]]; then
+  command_name="$1"
+  shift
+  if [[ "${1:-}" == --preset ]]; then
+    [[ $# -ge 2 ]] || { red "Missing preset name."; exit 1; }
+    MI_PRESET="$2"
+    mi_validate_preset "$here" "$MI_PRESET" || exit 1
+    shift 2
+  elif [[ -z "${MI_PRESET:-}" && "${MI_PROFILE:-host}" != container && -z "${MI_PACKAGES:-}" && -f "$preset_file" ]]; then
+    MI_PRESET="$(cat "$preset_file")" || exit 1
+    mi_validate_preset "$here" "$MI_PRESET" || exit 1
+  fi
+  export MI_PRESET="${MI_PRESET:-default}"
+  mi_validate_preset "$here" "$MI_PRESET" || exit 1
+  if [[ "$command_name" != deploy && $# -gt 0 ]]; then
+    red "Unexpected arguments for $command_name."
+    exit 1
+  fi
+  set -- "$command_name" "$@"
 fi
 
 # Validate positional package names before preparing directories.

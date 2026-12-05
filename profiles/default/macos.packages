@@ -1,0 +1,16 @@
+bash
+bash-completion
+bash-language-server
+fd
+fzf
+gcc
+git
+jaq
+make
+man-db
+neovim
+openssh
+docker
+docker-compose
+ripgrep
+tmux

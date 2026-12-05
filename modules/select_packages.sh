@@ -14,6 +14,9 @@ mi_select_packages() {
     read -r -a packages <<< "${MI_PACKAGES}"
   elif [[ "$selection" != all && "${MI_PROFILE:-host}" == container ]]; then
     packages=(git opencode neovim)
+  elif [[ "$selection" != all && "$(cat "$repo/profiles/${MI_PRESET:-default}/deploy.packages")" != "*" ]]; then
+    source "$repo/modules/preset.sh"
+    mi_load_package_list "$repo/profiles/${MI_PRESET:-default}/deploy.packages" packages || return 1
   else
     for package_dir in "$repo"/packages/*; do
       [[ -d "$package_dir" ]] && packages+=("${package_dir##*/}")

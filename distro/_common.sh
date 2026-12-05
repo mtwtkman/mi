@@ -3,6 +3,7 @@ here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 source "${here}/../modules/message.sh"
 source "${here}/../modules/select_packages.sh"
 source "${here}/../modules/boxkit.sh"
+source "${here}/../modules/preset.sh"
 
 install_basic_packages()
 {
@@ -38,7 +39,7 @@ perform()
   case "${target_command}" in
     install)
       install_basic_packages || return 1
-      if [[ "${MI_PROFILE:-host}" != container ]]; then
+      if [[ "${MI_PROFILE:-host}" != container ]] && mi_boxkit_enabled "$here/.."; then
         mi_boxkit_install || return 1
       fi
       deploy_settings
@@ -51,7 +52,7 @@ perform()
         red "Package update failed."
         failed=1
       fi
-      if [[ "${MI_PROFILE:-host}" != container ]]; then
+      if [[ "${MI_PROFILE:-host}" != container ]] && mi_boxkit_enabled "$here/.."; then
         blue "Updating Boxkit (Git checkout)."
         if ! mi_boxkit_update; then
           red "Boxkit update failed."
