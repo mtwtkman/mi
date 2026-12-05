@@ -6,6 +6,20 @@ source "${here}/message.sh"
 target=${1:?Package name required}
 cd -- "${here}/../packages/${target}"
 dest="$(bash ./location)"
+# A preset may replace the payload, but never the destination script.
+# Keep normal link/copy semantics and avoid writing through repository links.
+payload="$PWD"
+if [[ "${MI_PROFILE:-host}" != container && -z "${MI_PACKAGES:-}" ]]; then
+  candidate="$here/../profiles/${MI_PRESET:-default}/overrides/$target"
+  if [[ -d "$candidate" ]]; then
+    payload="$(cd -- "$candidate" && pwd)"
+    if [[ -d files && ! -d "$payload/files" || -d this && ! -d "$payload/this" ]]; then
+      printf 'Override payload type mismatch: %s\n' "$candidate" >&2
+      exit 1
+    fi
+  fi
+fi
+cd -- "$payload"
 [ -n "$dest" ] || { printf 'Empty destination for %s\n' "$target" >&2; exit 1; }
 
 create_link()
