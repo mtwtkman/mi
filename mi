@@ -102,6 +102,9 @@ Environment:
 Example:
   mi install
   mi install --preset potato
+
+Local package overrides: $HOME/.config/mi/overrides/<manifest>.packages
+Use +name to add and -name to exclude; exclusions win.
 HELP
       ;;
     update)

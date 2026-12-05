@@ -46,6 +46,39 @@ existing packages or change configuration contents. System-wide update/purge
 semantics are unchanged. Debian continues to use apt and Homebrew.
 The default preset retains all configuration packages automatically.
 
+## Overrides
+
+For machine-specific installation choices, create one or more files under
+`~/.config/mi/overrides/` (outside the checkout), named like the preset
+installation manifests: `arch.packages`, `debian-apt.packages`,
+`debian.packages` (Homebrew), or `macos.packages`.
+
+Example `arch.packages`:
+
+```text
++river
++waybar
+-foot
+-gcc
+```
+
+Blank lines and lines beginning with # are ignored. Additions are deduplicated
+and exclusions win regardless of order. The override is applied after the
+selected preset. Exclusions affect explicit installation requests only;
+dependencies may still install excluded packages. No uninstall is performed.
+An empty resulting list skips that package-manager install. Update/purge
+and Boxkit bootstrap behavior are unchanged. Container profile ignores local
+overrides.
+
+For preset-specific configuration payloads, place a complete replacement
+under `profiles/potato/overrides/<package>/this/` (or `files/`, matching
+the original package). The original location script remains authoritative.
+For example, `profiles/potato/overrides/neovim/this/init.lua` is part of
+a complete Neovim replacement, not a single-file merge. Missing override
+directories fall back to the original package. Container and MI_PACKAGES
+copy deployments use the original payload. Host link mode links directly
+to the selected payload. Existing backup behavior applies when switching.
+
 ## Documentation
 
 - [Backup cleanup](docs/backup-cleanup.md)

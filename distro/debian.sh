@@ -3,12 +3,15 @@ here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 
 mi_install_packages() {
   local -a install_packages=()
-  mi_load_package_list "$here/../profiles/${MI_PRESET:-default}/debian.packages" install_packages || return 1
+  mi_load_install_list "$here/../profiles/${MI_PRESET:-default}/debian.packages" install_packages || return 1
   local -a apt_packages=()
-  mi_load_package_list "$here/../profiles/${MI_PRESET:-default}/debian-apt.packages" apt_packages || return 1
+  mi_load_install_list "$here/../profiles/${MI_PRESET:-default}/debian-apt.packages" apt_packages || return 1
   sudo apt update || return
   sudo apt upgrade -y || return
-  sudo apt install -y "${apt_packages[@]}" || return
+  if (( ${#apt_packages[@]} > 0 )); then
+    sudo apt install -y "${apt_packages[@]}" || return
+  fi
+  (( ${#install_packages[@]} > 0 )) || return 0
 
   local brew_bin
   if command -v brew >/dev/null 2>&1; then
