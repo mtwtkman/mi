@@ -1,4 +1,4 @@
 {
-  "tui.altScreen.halfPageUp": "ctrl+f",
-  "tui.altScreen.halfPageDown": "ctrl+b"
+  "tui.altScreen.halfPageUp": "ctrl+b",
+  "tui.altScreen.halfPageDown": "ctrl+f"
 }
