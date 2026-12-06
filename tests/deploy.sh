@@ -165,7 +165,14 @@ export HOME="$container_home"
 export XDG_CONFIG_HOME="$HOME/.config"
 export MI_PROFILE=container
 unset MI_PACKAGES MI_DEPLOY_MODE
+mkdir -p "$HOME/.pi/agent/extensions" "$HOME/.pi/agent/sessions"
+printf "private\n" > "$HOME/.pi/agent/auth.json"
+printf "custom\n" > "$HOME/.pi/agent/extensions/custom.ts"
 bash "$repo/mi" deploy
+grep -qx private "$HOME/.pi/agent/auth.json"
+grep -qx custom "$HOME/.pi/agent/extensions/custom.ts"
+test -f "$HOME/.pi/agent/extensions/mi-notify.ts"
+test ! -L "$HOME/.pi/agent/extensions/mi-notify.ts"
 test -d "$HOME/.config/git"
 test ! -L "$HOME/.config/git"
 test -f "$HOME/.pi/agent/keybindings.json"
@@ -194,6 +201,10 @@ bash "$repo/mi" deploy
 backups=("$HOME/.pi/agent/keybindings.json".mi.bk.????????T??????Z*)
 test "${#backups[@]}" -eq 2
 cmp "$HOME/.pi/agent/keybindings.json" "$repo/packages/pi/files/keybindings.json"
+MI_PACKAGES=pi bash "$repo/mi" sweep --force
+test ! -e "${backups[0]}"
+test ! -e "${backups[1]}"
+grep -qx private "$HOME/.pi/agent/auth.json"
 
 # Invalid package selections must fail through the top-level CLI.
 export MI_PACKAGES="does-not-exist"

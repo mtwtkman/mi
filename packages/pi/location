@@ -1,2 +1,2 @@
 #!/bin/sh
-printf '%s\n' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}"
+printf '%s\n' "$HOME/.pi/agent"

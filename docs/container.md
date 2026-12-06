@@ -70,4 +70,4 @@ bash tests/deploy.sh
 These tests use isolated temporary HOME directories without installing
 packages.
 
-The Pi deployment manages individual files under `~/.pi/agent` (or `PI_CODING_AGENT_DIR`); authentication and session data remain unmanaged. Existing OpenCode installations are not removed automatically.
+The Pi deployment manages individual files under `~/.pi/agent`; authentication and session data remain unmanaged. Existing OpenCode installations are not removed automatically.

@@ -11,14 +11,14 @@ Commands:
   purge      Remove unneeded system packages (host only).
   sweep      Review and delete Mi backups (all packages by default).
              Use -f or --force to skip interactive confirmation.
-  preset     Show or set the saved host preset (a host preset name).
+  preset     Show or set the saved host preset.
   localoverride  Generate local package override templates.
   --help     Show this help message.
 
 Run 'mi <command> --help' for command-specific usage.
 
 Environment:
-  MI_PRESET         a host preset name; overrides the saved host preset.
+  MI_PRESET         Preset name; defaults to default (host) or boxkit-container.
   MI_PROFILE        host (default) or container.
                     container permits deploy only and defaults to copying
                     git, pi and neovim configuration.
@@ -344,7 +344,7 @@ if [[ "${1:-}" != localoverride && ! ( "${1:-}" == install && "${2:-}" == --dry-
 fi
 
 if [ "${MI_PROFILE:-host}" = container ]; then
-  export MI_DEPLOY_MODE="${MI_DEPLOY_MODE:-copy}"
+  export MI_DEPLOY_MODE=copy
   if [ "${1:-}" != deploy ]; then
     red "Container profile supports deploy only; package management is disabled."
     exit 1
