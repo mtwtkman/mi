@@ -12,15 +12,15 @@ Run inside the container:
 MI_PROFILE=container ./mi deploy
 ```
 
-The default configuration packages are `git`, `opencode`, and `neovim`.
-Command-line tools such as `fzf` and `ripgrep` must be installed separately
+The default configuration packages are read from `profiles/boxkit-container/deploy.packages`: `git`, `pi`, and `neovim`.
+Install Pi separately using the official installer or a project-local Boxkit setup hook. Command-line tools such as `fzf` and `ripgrep` must be installed separately
 using the container's package manager, for example with
 `[packages] additional = ...` in `boxkit.ini`.
 
 To select packages explicitly:
 
 ```bash
-MI_PROFILE=container MI_PACKAGES="git opencode neovim" ./mi deploy
+MI_PROFILE=container MI_PACKAGES="git pi neovim" ./mi deploy
 ```
 
 To copy selected package configuration from a host Mi checkout into a
@@ -69,3 +69,5 @@ bash tests/deploy.sh
 
 These tests use isolated temporary HOME directories without installing
 packages.
+
+The Pi deployment manages individual files under `~/.pi/agent` (or `PI_CODING_AGENT_DIR`); authentication and session data remain unmanaged. Existing OpenCode installations are not removed automatically.

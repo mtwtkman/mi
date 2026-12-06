@@ -32,7 +32,12 @@ create_link()
   green "Deployed ${MI_DEPLOY_MODE:-link} of $1 to $2"
 }
 
-if [ -d "files" ]; then
+if [ -f "$payload/recursive-files" ] && [ -d files ]; then
+  while IFS= read -r -d '' f; do
+    relative="${f#./files/}"
+    create_link "$payload/files/$relative" "$dest/$relative"
+  done < <(find ./files -type f -print0)
+elif [ -d "files" ]; then
   mkdir -p -- "$dest"
   while IFS= read -r -d '' f; do
     src="$(cd -- "$(dirname -- "$f")" && pwd)/$(basename -- "$f")"

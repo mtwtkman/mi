@@ -54,14 +54,14 @@ bash "$repo/modules/deploy.sh" neovim
 test -L "$HOME/.config/nvim"
 test "$(readlink "$HOME/.config/nvim")" = "$repo/packages/neovim/this"
 
-bash "$repo/modules/deploy.sh" opencode
-test -L "$HOME/.config/opencode"
-test "$(readlink "$HOME/.config/opencode")" = "$repo/packages/opencode/this"
+bash "$repo/modules/deploy.sh" pi
+test -L "$HOME/.pi/agent/keybindings.json"
+test "$(readlink "$HOME/.pi/agent/keybindings.json")" = "$repo/packages/pi/files/keybindings.json"
 
-# XDG override must be honored for opencode.
+# Pi must not use XDG_CONFIG_HOME.
 export XDG_CONFIG_HOME="$HOME/xdg-config"
-bash "$repo/modules/deploy.sh" opencode
-test -L "$XDG_CONFIG_HOME/opencode"
+bash "$repo/modules/deploy.sh" pi
+test -L "$HOME/.pi/agent/keybindings.json"
 
 # Full deploy should be confined to the temporary HOME and repeatable.
 export XDG_CONFIG_HOME="$HOME/.config"
@@ -70,7 +70,7 @@ bash "$repo/mi" deploy
 bash "$repo/mi" deploy
 
 test -L "$HOME/.config/nvim"
-test -L "$HOME/.config/opencode"
+test -L "$HOME/.pi/agent/keybindings.json"
 test -L "$HOME/.config/git"
 test -L "$HOME/.bashrc"
 grep -Fq 'export SSH_AUTH_SOCK="${XDG_RUNTIME_DIR}/ssh-agent.sock"' "$HOME/.bashrc"
@@ -78,7 +78,7 @@ grep -Fq 'export SSH_AUTH_SOCK="${XDG_RUNTIME_DIR}/ssh-agent.sock"' "$HOME/.bash
 test -f "$HOME/.config/systemd/user/ssh-agent.service"
 grep -Fq "ExecStart=/usr/bin/ssh-agent -D -a %t/ssh-agent.sock" "$HOME/.config/systemd/user/ssh-agent.service"
 test ! -e "$HOME/.config/nvim.mi.bk"
-test ! -e "$HOME/.config/opencode.mi.bk"
+test ! -e "$HOME/.pi/agent/keybindings.json.mi.bk"
 
 # A selected host deployment must refuse the real account HOME without changing links.
 # Override account lookup to simulate a conventional HOME in this isolated test.
@@ -120,11 +120,11 @@ test ! -e "$target_home/.config/nvim.mi.bk"
 mkdir -p "$tmp/relative-root"
 (
   cd "$tmp/relative-root"
-  MI_PACKAGES='opencode' HOME=./nested/home bash "$repo/mi" deploy
+  MI_PACKAGES='pi' HOME=./nested/home bash "$repo/mi" deploy
 )
-test -d "$tmp/relative-root/nested/home/.config/opencode"
-test ! -L "$tmp/relative-root/nested/home/.config/opencode"
-test ! -e "$repo/packages/opencode/nested/home/.config/opencode"
+test -f "$tmp/relative-root/nested/home/.pi/agent/keybindings.json"
+test ! -L "$tmp/relative-root/nested/home/.pi/agent/keybindings.json"
+test ! -e "$repo/packages/pi/nested/home/.pi/agent/keybindings.json"
 
 # A relative spelling of the host account HOME must still be rejected.
 (
@@ -168,13 +168,13 @@ unset MI_PACKAGES MI_DEPLOY_MODE
 bash "$repo/mi" deploy
 test -d "$HOME/.config/git"
 test ! -L "$HOME/.config/git"
-test -d "$HOME/.config/opencode"
-test ! -L "$HOME/.config/opencode"
+test -f "$HOME/.pi/agent/keybindings.json"
+test ! -L "$HOME/.pi/agent/keybindings.json"
 test ! -e "$HOME/.config/foot"
 test ! -e "$HOME/.bashrc"
 test ! -e "$HOME/.config/systemd/user/ssh-agent.service"
 bash "$repo/mi" deploy
-test ! -e "$HOME/.config/opencode.mi.bk"
+test ! -e "$HOME/.pi/agent/keybindings.json.mi.bk"
 
 # Opt-in package selection for an additional 'this' package.
 export MI_PACKAGES="neovim"
@@ -184,16 +184,16 @@ test ! -L "$HOME/.config/nvim"
 
 # Modified copy deployments generate timestamped backups without conflicts.
 unset MI_PACKAGES
-printf 'modified\n' > "$HOME/.config/opencode/mi-regression-test"
+printf 'modified\n' > "$HOME/.pi/agent/keybindings.json"
 bash "$repo/mi" deploy
-backups=("$HOME/.config/opencode".mi.bk.????????T??????Z*)
+backups=("$HOME/.pi/agent/keybindings.json".mi.bk.????????T??????Z*)
 test "${#backups[@]}" -eq 1
-test -f "${backups[0]}/mi-regression-test"
-printf 'modified again\n' > "$HOME/.config/opencode/mi-regression-test"
+grep -qx modified "${backups[0]}"
+printf 'modified again\n' > "$HOME/.pi/agent/keybindings.json"
 bash "$repo/mi" deploy
-backups=("$HOME/.config/opencode".mi.bk.????????T??????Z*)
+backups=("$HOME/.pi/agent/keybindings.json".mi.bk.????????T??????Z*)
 test "${#backups[@]}" -eq 2
-test ! -e "$HOME/.config/opencode/mi-regression-test"
+cmp "$HOME/.pi/agent/keybindings.json" "$repo/packages/pi/files/keybindings.json"
 
 # Invalid package selections must fail through the top-level CLI.
 export MI_PACKAGES="does-not-exist"
@@ -208,7 +208,7 @@ source "$repo/modules/select_packages.sh"
 export MI_PROFILE=container
 unset MI_PACKAGES
 mi_select_packages "$repo"
-test "${packages[*]}" = 'git opencode neovim'
+test "${packages[*]}" = 'git pi neovim'
 export MI_PACKAGES='neovim git'
 mi_select_packages "$repo"
 test "${packages[*]}" = 'neovim git'

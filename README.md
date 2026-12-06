@@ -24,7 +24,7 @@ MI_PACKAGES="neovim git" HOME=/path/to/container/home ./mi deploy  # Copy select
 
 Positional package names skip host user-service activation and cannot be combined with `MI_PACKAGES`, which retains its existing copy-to-alternate-HOME behavior.
 
-For container configuration, use `MI_PROFILE=container ./mi deploy`.
+For container configuration, use `MI_PROFILE=container ./mi deploy` (defaults to the `boxkit-container` preset). Pi configuration is deployed to `~/.pi/agent`; install the Pi CLI separately.
 
 ## Host presets
 
@@ -38,7 +38,7 @@ MI_PRESET=potato ./mi install
 ```
 
 Priority: explicit `--preset NAME` (immediately after the command), then
-`MI_PRESET`, then `~/.config/mi/preset`, then `default`.
+`MI_PRESET`, then `~/.config/mi/preset`, then `default` for hosts or `boxkit-container` for containers.
 The saved preset is not inherited by container or MI_PACKAGES deployments.
 Explicit deploy package names still override the preset's deployment list.
 Potato omits Boxkit install/update and container tooling; it does not uninstall

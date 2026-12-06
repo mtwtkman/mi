@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Preset definitions are data, never sourced as shell code.
 mi_validate_preset() {
-  case "$2" in
-    default|potato) [[ -d "$1/profiles/$2" ]] && return 0 ;;
-  esac
+  if [[ "$2" =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]*$ && -d "$1/profiles/$2" && -r "$1/profiles/$2/deploy.packages" ]]; then
+    return 0
+  fi
   printf 'Unknown preset: %s\n' "$2" >&2
   return 1
 }

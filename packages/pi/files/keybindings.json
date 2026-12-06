@@ -1,0 +1,14 @@
+{
+  "$schema": "https://pi.dev/schemas/keybindings.schema.json",
+  "tui.editor.cursorLeft": "left",
+  "tui.editor.cursorRight": "right",
+  "tui.altScreen.pageUp": [
+    "pageUp",
+    "ctrl+b"
+  ],
+  "tui.altScreen.pageDown": [
+    "pageDown",
+    "ctrl+f"
+  ],
+  "app.suspend": []
+}
