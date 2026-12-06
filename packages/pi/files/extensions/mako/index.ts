@@ -1,7 +1,6 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { execFile } from "node:child_process";
-import { join } from "node:path";
-import { homedir } from "node:os";
+import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
 type Alert = "completed" | "action-required";
@@ -9,8 +8,7 @@ const execute = promisify(execFile);
 
 export function desktopNotify(kind: Alert) {
 	const action = kind === "action-required";
-	const config = process.env.XDG_CONFIG_HOME || join(homedir(), ".config");
-	const sound = join(config, "opencode", "plugins", "mako", "sounds", `${kind}.wav`);
+	const sound = fileURLToPath(new URL(`./sounds/${kind}.wav`, import.meta.url));
 	const options = { timeout: 2000 };
 	return Promise.allSettled([
 		execute("notify-send", [

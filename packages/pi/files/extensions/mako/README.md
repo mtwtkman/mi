@@ -8,8 +8,7 @@ Pi 1.8.0 のグローバル拡張。自動検出されるので `settings.json` 
 - ツールの途中経過、エラー、中断、非 TUI モードは通知しない。
   通常の返答に書かれた質問は要対応通知として区別できない。
 
-`notify-send` とセッション D-Bus が必要。音には `canberra-gtk-play` と音声バックエンドが必要で、
-`${XDG_CONFIG_HOME:-$HOME/.config}/opencode/plugins/mako/sounds/` の WAV を再利用する。
+`notify-send` とセッション D-Bus が必要。音には `canberra-gtk-play` と音声バックエンドが必要。
 表示と再生は独立しており、一方が失敗しても Pi の動作は止まらない。
 
 完了を緑、要対応を橙にするには、同梱の `mako.conf.example` を**ホスト側**の
