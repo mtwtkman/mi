@@ -26,17 +26,17 @@ unset XDG_RUNTIME_DIR
 bash "$repo/mi" deploy
 [[ -L "$HOME/.bashrc" ]]
 [[ -L "$HOME/.config/nvim" ]]
-[[ ! -e "$HOME/.config/opencode" ]]
+[[ ! -e "$HOME/.pi/agent/keybindings.json" ]]
 # Explicit selection overrides the preset.
-bash "$repo/mi" deploy --preset potato opencode
-[[ -L "$HOME/.config/opencode" ]]
+bash "$repo/mi" deploy --preset potato pi
+[[ -L "$HOME/.pi/agent/keybindings.json" ]]
 if bash "$repo/mi" deploy --preset invalid; then exit 1; fi
 source "$repo/modules/select_packages.sh"
 MI_PRESET=potato mi_select_packages "$repo" profile
 [[ " ${packages[*]} " == *" neovim "* ]]
-[[ " ${packages[*]} " != *" opencode "* ]]
+[[ " ${packages[*]} " != *" pi "* ]]
 MI_PRESET=default mi_select_packages "$repo" profile
-[[ " ${packages[*]} " == *" opencode "* ]]
+[[ " ${packages[*]} " == *" pi "* ]]
 bash "$repo/mi" preset set default
 [[ "$(bash "$repo/mi" preset)" == default ]]
 echo 'Preset regression tests passed.'

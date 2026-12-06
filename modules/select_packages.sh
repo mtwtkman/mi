@@ -12,11 +12,18 @@ mi_select_packages() {
     packages=("$@")
   elif [[ -n "${MI_PACKAGES:-}" ]]; then
     read -r -a packages <<< "${MI_PACKAGES}"
-  elif [[ "$selection" != all && "${MI_PROFILE:-host}" == container ]]; then
-    packages=(git opencode neovim)
-  elif [[ "$selection" != all && "$(cat "$repo/profiles/${MI_PRESET:-default}/deploy.packages")" != "*" ]]; then
+  elif [[ "$selection" != all ]]; then
     source "$repo/modules/preset.sh"
-    mi_load_package_list "$repo/profiles/${MI_PRESET:-default}/deploy.packages" packages || return 1
+    local preset="${MI_PRESET:-default}"
+    if [[ "${MI_PROFILE:-host}" == container && -z "${MI_PRESET:-}" ]]; then preset=boxkit-container; fi
+    mi_validate_preset "$repo" "$preset" || return 1
+    if [[ "$(cat "$repo/profiles/$preset/deploy.packages")" == "*" ]]; then
+      for package_dir in "$repo"/packages/*; do
+        [[ -d "$package_dir" ]] && packages+=("${package_dir##*/}")
+      done
+    else
+      mi_load_package_list "$repo/profiles/$preset/deploy.packages" packages || return 1
+    fi
   else
     for package_dir in "$repo"/packages/*; do
       [[ -d "$package_dir" ]] && packages+=("${package_dir##*/}")

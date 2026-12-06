@@ -11,17 +11,17 @@ Commands:
   purge      Remove unneeded system packages (host only).
   sweep      Review and delete Mi backups (all packages by default).
              Use -f or --force to skip interactive confirmation.
-  preset     Show or set the saved host preset (default or potato).
+  preset     Show or set the saved host preset.
   localoverride  Generate local package override templates.
   --help     Show this help message.
 
 Run 'mi <command> --help' for command-specific usage.
 
 Environment:
-  MI_PRESET         default or potato; overrides the saved host preset.
+  MI_PRESET         Preset name; defaults to default (host) or boxkit-container.
   MI_PROFILE        host (default) or container.
                     container permits deploy only and defaults to copying
-                    git, opencode and neovim configuration.
+                    git, pi and neovim configuration.
   MI_PACKAGES       Space-separated Mi configuration package names.
                     Overrides the default selection for deploy and restricts
                     sweep to the specified packages.
@@ -85,7 +85,7 @@ Cannot be combined with MI_PACKAGES.
 
 Environment:
   MI_PROFILE        host (default) or container; container copies git,
-                    opencode and neovim configuration by default.
+                    pi and neovim configuration by default.
   MI_PACKAGES       Space-separated package names. Restricts deployment,
                     forces copy mode, and skips host service activation.
   HOME              Target HOME; selected deployments accept relative paths.
@@ -236,6 +236,7 @@ if [[ "${1:-}" == preset ]]; then
     3)
       [[ "$2" == set ]] || exit 1
       mi_validate_preset "$here" "$3" || exit 1
+      [[ "$3" != boxkit-container ]] || { red "Cannot save container preset as host preset."; exit 1; }
       mkdir -p -- "$(dirname -- "$preset_file")" || exit 1
       printf '%s\n' "$3" > "$preset_file" || exit 1
       ;;
@@ -263,7 +264,14 @@ if [[ "${1:-}" == install || "${1:-}" == deploy || "${1:-}" == update ]]; then
     MI_PRESET="$(cat "$preset_file")" || exit 1
     mi_validate_preset "$here" "$MI_PRESET" || exit 1
   fi
-  export MI_PRESET="${MI_PRESET:-default}"
+  if [[ "${MI_PROFILE:-host}" == container ]]; then
+    export MI_PRESET="${MI_PRESET:-boxkit-container}"
+  else
+    export MI_PRESET="${MI_PRESET:-default}"
+    if [[ "$MI_PRESET" == boxkit-container ]]; then
+      red "boxkit-container requires MI_PROFILE=container."; exit 1
+    fi
+  fi
   mi_validate_preset "$here" "$MI_PRESET" || exit 1
   if [[ "$command_name" == install && "${1:-}" == --dry-run && "$dry_run" == 0 ]]; then
     dry_run=1
@@ -336,7 +344,7 @@ if [[ "${1:-}" != localoverride && ! ( "${1:-}" == install && "${2:-}" == --dry-
 fi
 
 if [ "${MI_PROFILE:-host}" = container ]; then
-  export MI_DEPLOY_MODE="${MI_DEPLOY_MODE:-copy}"
+  export MI_DEPLOY_MODE=copy
   if [ "${1:-}" != deploy ]; then
     red "Container profile supports deploy only; package management is disabled."
     exit 1
