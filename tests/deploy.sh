@@ -55,13 +55,16 @@ test -L "$HOME/.config/nvim"
 test "$(readlink "$HOME/.config/nvim")" = "$repo/packages/neovim/this"
 
 bash "$repo/modules/deploy.sh" pi
-test -L "$HOME/.pi/agent/keybindings.json"
-test "$(readlink "$HOME/.pi/agent/keybindings.json")" = "$repo/packages/pi/files/keybindings.json"
+test -L "$HOME/.pi/agent/settings.json"
+test "$(readlink "$HOME/.pi/agent/settings.json")" = "$repo/packages/pi/files/settings.json"
+# Mi must not install a default keybinding override alongside the Pi preset.
+test ! -e "$HOME/.pi/agent/keybindings.json"
+test ! -L "$HOME/.pi/agent/keybindings.json"
 
 # Pi must not use XDG_CONFIG_HOME.
 export XDG_CONFIG_HOME="$HOME/xdg-config"
 bash "$repo/modules/deploy.sh" pi
-test -L "$HOME/.pi/agent/keybindings.json"
+test -L "$HOME/.pi/agent/settings.json"
 
 # Full deploy should be confined to the temporary HOME and repeatable.
 export XDG_CONFIG_HOME="$HOME/.config"
@@ -70,7 +73,7 @@ bash "$repo/mi" deploy
 bash "$repo/mi" deploy
 
 test -L "$HOME/.config/nvim"
-test -L "$HOME/.pi/agent/keybindings.json"
+test -L "$HOME/.pi/agent/settings.json"
 test -L "$HOME/.config/git"
 test -L "$HOME/.bashrc"
 grep -Fq 'export SSH_AUTH_SOCK="${XDG_RUNTIME_DIR}/ssh-agent.sock"' "$HOME/.bashrc"
@@ -78,7 +81,7 @@ grep -Fq 'export SSH_AUTH_SOCK="${XDG_RUNTIME_DIR}/ssh-agent.sock"' "$HOME/.bash
 test -f "$HOME/.config/systemd/user/ssh-agent.service"
 grep -Fq "ExecStart=/usr/bin/ssh-agent -D -a %t/ssh-agent.sock" "$HOME/.config/systemd/user/ssh-agent.service"
 test ! -e "$HOME/.config/nvim.mi.bk"
-test ! -e "$HOME/.pi/agent/keybindings.json.mi.bk"
+test ! -e "$HOME/.pi/agent/settings.json.mi.bk"
 
 # A selected host deployment must refuse the real account HOME without changing links.
 # Override account lookup to simulate a conventional HOME in this isolated test.
@@ -122,9 +125,9 @@ mkdir -p "$tmp/relative-root"
   cd "$tmp/relative-root"
   MI_PACKAGES='pi' HOME=./nested/home bash "$repo/mi" deploy
 )
-test -f "$tmp/relative-root/nested/home/.pi/agent/keybindings.json"
-test ! -L "$tmp/relative-root/nested/home/.pi/agent/keybindings.json"
-test ! -e "$repo/packages/pi/nested/home/.pi/agent/keybindings.json"
+test -f "$tmp/relative-root/nested/home/.pi/agent/settings.json"
+test ! -L "$tmp/relative-root/nested/home/.pi/agent/settings.json"
+test ! -e "$repo/packages/pi/nested/home/.pi/agent/settings.json"
 
 # A relative spelling of the host account HOME must still be rejected.
 (
@@ -167,21 +170,23 @@ export MI_PROFILE=container
 unset MI_PACKAGES MI_DEPLOY_MODE
 mkdir -p "$HOME/.pi/agent/extensions" "$HOME/.pi/agent/sessions"
 printf "private\n" > "$HOME/.pi/agent/auth.json"
+printf "custom keys\n" > "$HOME/.pi/agent/keybindings.json"
 printf "custom\n" > "$HOME/.pi/agent/extensions/custom.ts"
 bash "$repo/mi" deploy
 grep -qx private "$HOME/.pi/agent/auth.json"
+grep -qx 'custom keys' "$HOME/.pi/agent/keybindings.json"
 grep -qx custom "$HOME/.pi/agent/extensions/custom.ts"
-test -f "$HOME/.pi/agent/extensions/mi-notify.ts"
-test ! -L "$HOME/.pi/agent/extensions/mi-notify.ts"
+test -f "$HOME/.pi/agent/extensions/mako/index.ts"
+test ! -L "$HOME/.pi/agent/extensions/mako/index.ts"
 test -d "$HOME/.config/git"
 test ! -L "$HOME/.config/git"
-test -f "$HOME/.pi/agent/keybindings.json"
-test ! -L "$HOME/.pi/agent/keybindings.json"
+test -f "$HOME/.pi/agent/settings.json"
+test ! -L "$HOME/.pi/agent/settings.json"
 test ! -e "$HOME/.config/foot"
 test ! -e "$HOME/.bashrc"
 test ! -e "$HOME/.config/systemd/user/ssh-agent.service"
 bash "$repo/mi" deploy
-test ! -e "$HOME/.pi/agent/keybindings.json.mi.bk"
+test ! -e "$HOME/.pi/agent/settings.json.mi.bk"
 
 # Opt-in package selection for an additional 'this' package.
 export MI_PACKAGES="neovim"
@@ -191,16 +196,16 @@ test ! -L "$HOME/.config/nvim"
 
 # Modified copy deployments generate timestamped backups without conflicts.
 unset MI_PACKAGES
-printf 'modified\n' > "$HOME/.pi/agent/keybindings.json"
+printf 'modified\n' > "$HOME/.pi/agent/settings.json"
 bash "$repo/mi" deploy
-backups=("$HOME/.pi/agent/keybindings.json".mi.bk.????????T??????Z*)
+backups=("$HOME/.pi/agent/settings.json".mi.bk.????????T??????Z*)
 test "${#backups[@]}" -eq 1
 grep -qx modified "${backups[0]}"
-printf 'modified again\n' > "$HOME/.pi/agent/keybindings.json"
+printf 'modified again\n' > "$HOME/.pi/agent/settings.json"
 bash "$repo/mi" deploy
-backups=("$HOME/.pi/agent/keybindings.json".mi.bk.????????T??????Z*)
+backups=("$HOME/.pi/agent/settings.json".mi.bk.????????T??????Z*)
 test "${#backups[@]}" -eq 2
-cmp "$HOME/.pi/agent/keybindings.json" "$repo/packages/pi/files/keybindings.json"
+cmp "$HOME/.pi/agent/settings.json" "$repo/packages/pi/files/settings.json"
 MI_PACKAGES=pi bash "$repo/mi" sweep --force
 test ! -e "${backups[0]}"
 test ! -e "${backups[1]}"

@@ -28,11 +28,11 @@ done
 DISTRO=arch MI_PACKAGES= MI_PROFILE=host MI_DEPLOY_MODE=link bash "$repo/mi" deploy neovim git
 test -L "$HOME/.config/nvim" || fail "Selected Neovim link missing"
 test -L "$HOME/.config/git" || fail "Selected Git link missing"
-test ! -e "$HOME/.pi/agent/keybindings.json" || fail "Unselected Pi deployed"
+test ! -e "$HOME/.pi/agent/settings.json" || fail "Unselected Pi deployed"
 if DISTRO=arch bash "$repo/mi" deploy pi nonexistent-package; then
   fail "Unknown package accepted"
 fi
-test ! -e "$HOME/.pi/agent/keybindings.json" || fail "Invalid selection partially deployed"
+test ! -e "$HOME/.pi/agent/settings.json" || fail "Invalid selection partially deployed"
 if DISTRO=arch MI_PACKAGES=git bash "$repo/mi" deploy neovim; then
   fail "Conflicting selections accepted"
 fi
@@ -41,8 +41,8 @@ fi
 DISTRO=arch bash "$repo/mi" deploy
 test -L "$HOME/.config/nvim" || fail "Neovim link missing"
 test "$(readlink "$HOME/.config/nvim")" = "$repo/packages/neovim/this" || fail "Neovim target mismatch"
-test -L "$HOME/.pi/agent/keybindings.json" || fail "Pi link missing"
-test "$(readlink "$HOME/.pi/agent/keybindings.json")" = "$repo/packages/pi/files/keybindings.json" || fail "Pi target mismatch"
+test -L "$HOME/.pi/agent/settings.json" || fail "Pi link missing"
+test "$(readlink "$HOME/.pi/agent/settings.json")" = "$repo/packages/pi/files/settings.json" || fail "Pi target mismatch"
 
 # The second deployment should not create backup files for unchanged links.
 DISTRO=arch bash "$repo/mi" deploy
