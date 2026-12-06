@@ -1,0 +1,12 @@
+# Add to the host's $XDG_CONFIG_HOME/mako/config after general rules.
+[app-name=Pi category=pi.completed]
+background-color=#173525
+border-color=#6abf85
+default-timeout=2000
+ignore-timeout=0
+
+[app-name=Pi category=pi.action-required]
+background-color=#3b2b13
+border-color=#e5b45b
+default-timeout=2000
+ignore-timeout=0
