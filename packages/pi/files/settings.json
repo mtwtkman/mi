@@ -1,5 +1,13 @@
 {
+  "lastChangelogVersion": "1.8.0",
+  "defaultProvider": "openai",
+  "defaultModel": "gpt-6.2-sol",
+  "hideThinkingBlock": false,
   "packages": [
-    "npm:pi-vim-navigation"
-  ]
+    "npm:pi-vim-navigation",
+    "npm:pi-processes"
+  ],
+  "extensionChangelogVersions": {
+    "{\"source\":\"npm:pi-processes\",\"scope\":\"user\"}": "0.4.3"
+  }
 }
