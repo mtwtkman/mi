@@ -57,9 +57,11 @@ test "$(readlink "$HOME/.config/nvim")" = "$repo/packages/neovim/this"
 bash "$repo/modules/deploy.sh" pi
 test -L "$HOME/.pi/agent/settings.json"
 test "$(readlink "$HOME/.pi/agent/settings.json")" = "$repo/packages/pi/files/settings.json"
-# Mi must not install a default keybinding override alongside the Pi preset.
-test ! -e "$HOME/.pi/agent/keybindings.json"
-test ! -L "$HOME/.pi/agent/keybindings.json"
+# A fresh host gets the repository's prompt-history bindings.
+pi_keys="$HOME/.pi/agent/keybindings.json"
+pi_default_keys="$repo/packages/pi/files/keybindings.json"
+test -L "$pi_keys"
+test "$(readlink "$pi_keys")" = "$pi_default_keys"
 
 # Pi must not use XDG_CONFIG_HOME.
 export XDG_CONFIG_HOME="$HOME/xdg-config"
@@ -82,6 +84,21 @@ test -f "$HOME/.config/systemd/user/ssh-agent.service"
 grep -Fq "ExecStart=/usr/bin/ssh-agent -D -a %t/ssh-agent.sock" "$HOME/.config/systemd/user/ssh-agent.service"
 test ! -e "$HOME/.config/nvim.mi.bk"
 test ! -e "$HOME/.pi/agent/settings.json.mi.bk"
+test "$(readlink "$pi_keys")" = "$pi_default_keys"
+key_backups=("$pi_keys".mi.bk*)
+test "${#key_backups[@]}" -eq 0
+
+# A local symlink (including a dangling one) is owned by the user.
+rm -- "$pi_keys"
+ln -s "$tmp/custom-pi-keys" "$pi_keys"
+bash "$repo/modules/deploy.sh" pi
+test "$(readlink "$pi_keys")" = "$tmp/custom-pi-keys"
+printf 'local host keys\n' > "$tmp/custom-pi-keys"
+bash "$repo/modules/deploy.sh" pi
+test "$(readlink "$pi_keys")" = "$tmp/custom-pi-keys"
+grep -qx 'local host keys' "$pi_keys"
+key_backups=("$pi_keys".mi.bk*)
+test "${#key_backups[@]}" -eq 0
 
 # A selected host deployment must refuse the real account HOME without changing links.
 # Override account lookup to simulate a conventional HOME in this isolated test.
@@ -127,6 +144,8 @@ mkdir -p "$tmp/relative-root"
 )
 test -f "$tmp/relative-root/nested/home/.pi/agent/settings.json"
 test ! -L "$tmp/relative-root/nested/home/.pi/agent/settings.json"
+test ! -L "$tmp/relative-root/nested/home/.pi/agent/keybindings.json"
+cmp "$tmp/relative-root/nested/home/.pi/agent/keybindings.json" "$pi_default_keys"
 test ! -e "$repo/packages/pi/nested/home/.pi/agent/settings.json"
 
 # A relative spelling of the host account HOME must still be rejected.
@@ -187,6 +206,10 @@ test ! -e "$HOME/.bashrc"
 test ! -e "$HOME/.config/systemd/user/ssh-agent.service"
 bash "$repo/mi" deploy
 test ! -e "$HOME/.pi/agent/settings.json.mi.bk"
+test ! -L "$HOME/.pi/agent/keybindings.json"
+grep -qx 'custom keys' "$HOME/.pi/agent/keybindings.json"
+key_backups=("$HOME/.pi/agent/keybindings.json".mi.bk*)
+test "${#key_backups[@]}" -eq 0
 
 # Opt-in package selection for an additional 'this' package.
 export MI_PACKAGES="neovim"

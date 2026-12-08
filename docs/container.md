@@ -56,7 +56,9 @@ to avoid unintended package-manager operations. The host profile is unaffected.
 - Copy mode is not a security boundary. Host access depends on runtime
   mounts and integrations such as SSH agent and D-Bus.
 - Re-deploying unchanged files does nothing. Differences back up the prior
-  destination to `.mi.bk`; existing backups are not overwritten.
+  destination to `.mi.bk`; existing backups are not overwritten. Pi's
+  `keybindings.json` is an exception: the bundled default is deployed only if
+  the destination does not exist. Existing files and symlinks are left in place.
 - `MI_PACKAGES` accepts a space-separated list of Mi package names.
 - Host-specific packages such as `sway`, `foot`, `tmux`, and `waybar`
   are not selected in the default container profile.

@@ -36,6 +36,11 @@ create_link()
 if [ -f "$layout/recursive-files" ] && [ -d files ]; then
   while IFS= read -r -d '' f; do
     relative="${f#./files/}"
+    # Pi keybindings are a default, not a replacement for a local override.
+    if [[ "$target" == pi && "$relative" == keybindings.json &&
+          ( -e "$dest/$relative" || -L "$dest/$relative" ) ]]; then
+      continue
+    fi
     create_link "$payload/files/$relative" "$dest/$relative"
   done < <(find ./files -type f -print0)
 elif [ -d "files" ]; then
