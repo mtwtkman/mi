@@ -32,4 +32,5 @@ for _, p in ipairs(packages) do
 end
 assert(found, "Diffview-plus must be active")
 assert(require("neogit.config").values.integrations.diffview ~= false)
+dofile("packages/neovim/tests/ftplugins.lua")
 print("Full startup smoke test passed")
