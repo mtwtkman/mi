@@ -23,6 +23,7 @@ local color_table = {
   orange = "#ee8f3c",
   light_yellow = "#fce094",
   light_red = "#e16a6a",
+  light_purple = "#fddeff",
 }
 vim.o.background = "dark"
 vim.o.termguicolors = true
@@ -80,7 +81,7 @@ vim.api.nvim_set_hl(0, "Removed", { fg = color_table.light_red, bg = nil, bold =
 vim.api.nvim_set_hl(0, "Search", { fg = color_table.light_grey2, bg = color_table.dark_grey4, bold = false })
 vim.api.nvim_set_hl(0, "IncSearch", { fg = color_table.black, bg = color_table.light_grey1, bold = false })
 vim.api.nvim_set_hl(0, "Cursor", { fg = color_table.white, bg = color_table.white, bold = false })
-vim.api.nvim_set_hl(0, "MCursor", { fg = color_table.black, bg = "#FFD7D7", bold = false })
+vim.api.nvim_set_hl(0, "MCursor", { fg = color_table.black, bg = color_table.light_purple, bold = false })
 vim.api.nvim_set_hl(0, "CurSearch", { fg = color_table.white, bg = color_table.dark_grey4, bold = false })
 
 -- visual
