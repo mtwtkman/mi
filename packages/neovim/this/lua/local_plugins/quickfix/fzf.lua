@@ -9,6 +9,8 @@ local function command(argv)
   return table.concat(vim.tbl_map(quote, argv), " ")
 end
 
+M.command = command
+
 function M.run(opts, callback)
   if active then
     vim.notify("Finder already running", vim.log.levels.WARN)
@@ -30,11 +32,12 @@ function M.run(opts, callback)
     if session.buf and vim.api.nvim_buf_is_valid(session.buf) then
       pcall(vim.api.nvim_buf_delete, session.buf, { force = true })
     end
-    vim.fn.delete(session.dir, "rf")
+    if session.created then vim.fn.delete(session.dir, "rf") end
   end
 
   local ok, err = pcall(function()
     assert(vim.fn.mkdir(session.dir, "", 448) == 1, "Cannot create finder session")
+    session.created = true
     local output = session.dir .. "/output"
     local status = session.dir .. "/status"
     local errors = session.dir .. "/errors"
