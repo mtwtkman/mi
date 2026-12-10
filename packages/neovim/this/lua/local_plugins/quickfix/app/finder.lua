@@ -69,22 +69,29 @@ function M.buffer_search()
 end
 
 function M.live_grep(query)
+  if vim.fn.executable("rg") ~= 1 then
+    vim.notify("Missing executable: rg", vim.log.levels.ERROR)
+    return
+  end
   local search_query = query or ""
   local preview = string.format(
     "cat -- {1} | sed '{2}s/.*/%s&%s/'",
     string.char(27) .. "[1;4m",
     string.char(27) .. "[0m"
   )
+  local reload = "if [ -n {q} ]; then " .. command({
+    "rg", "--no-heading", "--with-filename", "--line-number", "--column",
+    "--color=never", "--smart-case", "--",
+  }) .. " {q} . || test $? -eq 1; fi"
   run({
     lines = {},
-    allow_no_match = true,
     title = "Grep",
     fzf = {
       "--prompt=Grep> ",
       "--disabled",
       "--query=" .. search_query,
-      "--bind=start:reload:" .. command({ "rg", "--no-heading", "--with-filename", "--line-number", "--column", "--color=never", "--smart-case", "--" }) .. " {q} . || test $? -eq 1",
-      "--bind=change:reload:" .. command({ "rg", "--no-heading", "--with-filename", "--line-number", "--column", "--color=never", "--smart-case", "--" }) .. " {q} . || test $? -eq 1",
+      "--bind=start:reload:" .. reload,
+      "--bind=change:reload:" .. reload,
       "--delimiter=:",
       "--preview=" .. preview,
       "--preview-window=right:50%:border-left:+{2}-/2:~3",
