@@ -1,3 +1,27 @@
+-- Public entry points must not load implementation modules until called.
+local finder_module = "local_plugins.quickfix.app.finder"
+assert(package.loaded[finder_module] == nil)
+local quickfix = require("local_plugins.quickfix")
+assert(package.loaded[finder_module] == nil)
+local saved_preload = package.preload[finder_module]
+local calls = {}
+package.preload[finder_module] = function()
+  local stub = {}
+  for _, name in ipairs({ "find_files", "find_recent_buffers", "buffer_search", "live_grep" }) do
+    stub[name] = function(...)
+      calls[#calls + 1] = { name, ... }
+      return name
+    end
+  end
+  return stub
+end
+for _, name in ipairs({ "find_files", "find_recent_buffers", "buffer_search", "live_grep" }) do
+  assert(quickfix[name]("query") == name)
+  assert(vim.deep_equal(calls[#calls], { name, "query" }))
+end
+package.loaded[finder_module] = nil
+package.preload[finder_module] = saved_preload
+
 local parser = require("local_plugins.quickfix.parser")
 assert(parser.file("a:12:34:b").filename == "a:12:34:b")
 local grep = parser.grep("./a:b.lua:10:25:hello:world")
