@@ -1,5 +1,5 @@
 [column]
-  ui = auto
+  ui = never
 
 [branch]
   sort = -committerdate
