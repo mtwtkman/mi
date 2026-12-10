@@ -24,8 +24,10 @@ local color_table = {
   light_yellow = "#fce094",
   light_red = "#e16a6a",
 }
+vim.o.background = "dark"
+vim.o.termguicolors = true
+vim.cmd("highlight clear")
 vim.g.colors_name = "mi"
-vim.g.termguicolors = true
 
 -- basic
 vim.api.nvim_set_hl(0, "String", { fg = color_table.white, bg = nil, bold = false })
@@ -62,6 +64,9 @@ vim.api.nvim_set_hl(0, "@variable", { fg = color_table.white, bg = nil, bold = f
 vim.api.nvim_set_hl(0, "NormalFloat", { fg = color_table.white, bg = color_table.black, bold = false })
 
 -- statusline
+vim.api.nvim_set_hl(0, "StatusLineMode", { link = "StatusLine" })
+vim.api.nvim_set_hl(0, "StatusLinePath", { link = "StatusLine" })
+vim.api.nvim_set_hl(0, "StatusLineLSP", { link = "StatusLine" })
 vim.api.nvim_set_hl(0, "StatusLineGit", { fg = color_table.white, bg = color_table.black, bold = false })
 
 -- diff

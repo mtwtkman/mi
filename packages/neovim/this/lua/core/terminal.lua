@@ -19,7 +19,7 @@ function M.toggle()
   vim.api.nvim_win_set_buf(term_win, term_buf)
 
   if vim.bo[term_buf].buftype ~= "terminal" then
-    vim.fn.termopen(vim.o.shell)
+    vim.fn.jobstart(vim.o.shell, { term = true })
     vim.opt_local.winfixheight = true
     vim.opt_local.winfixbuf = true
   end

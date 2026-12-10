@@ -18,11 +18,12 @@ function M.find_recent_buffers()
 
     local name = vim.api.nvim_buf_get_name(bufnr)
 
-    if vim.bo[bufnr].filetype == "netrw" or vim.fn.isdirectory(name) == 1 then
+    local ft = vim.bo[bufnr].filetype
+    if ft == "netrw" or ft == "directory" or vim.fn.isdirectory(name) == 1 then
       goto continue
     end
 
-    local status, is_fzf = pcall(vim.api.nvim_buf_getr_var, bufnr, "is_fzf_term")
+    local status, is_fzf = pcall(vim.api.nvim_buf_get_var, bufnr, "is_fzf_term")
 
     if status and is_fzf then
       goto continue

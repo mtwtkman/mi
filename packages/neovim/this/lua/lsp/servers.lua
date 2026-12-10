@@ -1,6 +1,6 @@
 return {
   bashls = {
-    cmd = "bash-language-server",
+    cmd = { "bash-language-server", "--stdio" },
     filetypes = { "sh", "bash" },
   },
   clangd = {
@@ -10,7 +10,7 @@ return {
   elmls = {
     cmd = { "npx", "elm-language-server" },
     filetypes = { "elm" },
-    root_marker = { "elm.json" },
+    root_markers = { "elm.json" },
   },
   html = {
     cmd = { "npx", "vscode-html-language-server", "--stdio" },
@@ -54,21 +54,21 @@ return {
     },
   },
   rubocop = {
-    command = { "bundle", "exec", "rubocop", "--lsp" },
+    cmd = { "bundle", "exec", "rubocop", "--lsp" },
     filetypes = { "ruby" },
-    rootPatterns = { ".git", "Gemfile" },
-    requireRootPattern = true,
+    root_markers = { ".git", "Gemfile" },
+    workspace_required = true,
   },
   ruby_lsp = {
     cmd = { "bundle", "exec", "ruby-lsp" },
     filetypes = { "ruby", "eruby" },
-    init_option = {
-      formattter = "auto"
+    init_options = {
+      formatter = "auto"
     },
   },
   rust_analyzer = {
     cmd = { "rust-analyzer" },
-    root_marker = { "Cargo.toml" },
+    root_markers = { "Cargo.toml" },
     filetypes = { "rust" },
   },
   ts_ls = {
