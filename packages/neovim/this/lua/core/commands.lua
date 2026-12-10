@@ -115,3 +115,7 @@ end, { nargs = 1, complete = 'command'})
 vim.api.nvim_create_user_command("FocusFile", function() vim.cmd("tabe %") end, {})
 
 vim.api.nvim_create_user_command("UpdatePackage", function() vim.pack.update() end, {})
+
+vim.api.nvim_create_user_command("CleanupPackages", function(opts)
+  require("plugins").cleanup(opts.bang)
+end, { bang = true, desc = "Remove installed packages not declared in plugins.lua" })
