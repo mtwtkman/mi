@@ -16,11 +16,14 @@ function M.run(opts, callback)
     return
   end
 
-  local session = { output = vim.fn.tempname() }
+  local session = { output = vim.fn.tempname(), status = vim.fn.tempname() }
   active = session
 
   local function cleanup()
     if active ~= session then return end
+    active = nil
+    if session.watch then pcall(vim.api.nvim_del_autocmd, session.watch) end
+    if session.job then pcall(vim.fn.jobstop, session.job) end
     if session.win and vim.api.nvim_win_is_valid(session.win) then
       pcall(vim.api.nvim_win_close, session.win, true)
     end
@@ -29,7 +32,8 @@ function M.run(opts, callback)
     end
     if session.input then os.remove(session.input) end
     os.remove(session.output)
-    active = nil
+    os.remove(session.status)
+    if session.preview_dir then vim.fn.delete(session.preview_dir, "rf") end
   end
 
   local ok, err = pcall(function()
@@ -42,9 +46,22 @@ function M.run(opts, callback)
       source = command(opts.source)
     end
 
-    local argv = { "fzf", "--multi", "--bind=ctrl-v:ignore" }
+    local argv = {
+      "fzf", "--multi", "--reverse", "--extended", "--inline-info", "--prompt=fzf>",
+      "--bind=ctrl-f:page-down,ctrl-b:page-up,ctrl-^:first,ctrl-/:last",
+      "--color=bg:#000000,fg:#ffffff,bg+:#c0c0c0,fg+:#ffffff,hl:#99ccff,hl+:#3399ff",
+    }
+    if opts.previews then
+      session.preview_dir = vim.fn.tempname()
+      assert(vim.fn.mkdir(session.preview_dir, "p", 448) == 1, "Cannot create preview directory")
+      for id, lines in pairs(opts.previews) do
+        assert(vim.fn.writefile(lines, session.preview_dir .. "/" .. id) == 0, "Cannot write preview")
+      end
+      argv[#argv + 1] = "--preview=cat -- " .. quote(session.preview_dir) .. "/{1}"
+    end
     vim.list_extend(argv, opts.fzf or {})
-    local pipeline = source .. " | " .. command(argv) .. " > " .. quote(session.output)
+    local pipeline = "( " .. source .. "; printf '%s\\n' \"$?\" > "
+      .. quote(session.status) .. " ) | " .. command(argv) .. " > " .. quote(session.output)
 
     session.buf = vim.api.nvim_create_buf(false, true)
     vim.b[session.buf].is_fzf_term = true
@@ -62,6 +79,7 @@ function M.run(opts, callback)
     local job = vim.fn.jobstart({ "sh", "-c", pipeline }, {
       term = true,
       cwd = opts.cwd,
+      env = { FZF_DEFAULT_OPTS = "", FZF_DEFAULT_OPTS_FILE = "", FZF_DEFAULT_COMMAND = "" },
       on_exit = function(_, code)
         vim.schedule(function()
           if active ~= session then return end
@@ -70,8 +88,16 @@ function M.run(opts, callback)
             local read_ok, result = pcall(vim.fn.readfile, session.output)
             if read_ok then lines = result end
           end
+          local source_status
+          local status_ok, status_lines = pcall(vim.fn.readfile, session.status)
+          if status_ok then source_status = tonumber(status_lines[1]) end
+          session.job = nil
           cleanup()
-          if code == 0 then
+          if source_status and source_status ~= 0
+            and not (opts.allow_no_matches and source_status == 1)
+            and source_status ~= 141 then
+            vim.notify("Finder source exited with status " .. source_status, vim.log.levels.ERROR)
+          elseif code == 0 then
             callback(lines)
           elseif code ~= 1 and code ~= 130 and code ~= 143 and code ~= 129 then
             vim.notify("Finder exited with status " .. code, vim.log.levels.WARN)
@@ -80,6 +106,16 @@ function M.run(opts, callback)
       end,
     })
     assert(job > 0, "Cannot start fzf job")
+    session.job = job
+    session.watch = vim.api.nvim_create_autocmd("WinClosed", {
+      pattern = tostring(session.win),
+      once = true,
+      callback = function()
+        vim.schedule(function()
+          if active == session then cleanup() end
+        end)
+      end,
+    })
     vim.cmd("startinsert")
   end)
 
