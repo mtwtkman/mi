@@ -119,3 +119,7 @@ vim.api.nvim_create_user_command("UpdatePackage", function() vim.pack.update() e
 vim.api.nvim_create_user_command("CleanupPackages", function(opts)
   require("plugins").cleanup(opts.bang)
 end, { bang = true, desc = "Remove installed packages not declared in plugins.lua" })
+
+vim.api.nvim_create_user_command("LiveGrep", function(opts)
+  qf_finder.dynamic_grep(opts.args)
+end, { nargs = "*" })
