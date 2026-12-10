@@ -16,7 +16,9 @@ function M.run(opts, callback)
     return
   end
 
-  local session = { output = vim.fn.tempname(), status = vim.fn.tempname() }
+  local session = { dir = vim.fn.tempname() }
+  session.output = session.dir .. "/output"
+  session.status = session.dir .. "/status"
   active = session
 
   local function cleanup()
@@ -30,16 +32,15 @@ function M.run(opts, callback)
     if session.buf and vim.api.nvim_buf_is_valid(session.buf) then
       pcall(vim.api.nvim_buf_delete, session.buf, { force = true })
     end
-    if session.input then os.remove(session.input) end
-    os.remove(session.output)
-    os.remove(session.status)
-    if session.preview_dir then vim.fn.delete(session.preview_dir, "rf") end
+    if session.created then vim.fn.delete(session.dir, "rf") end
   end
 
   local ok, err = pcall(function()
+    assert(vim.fn.mkdir(session.dir, "p", 448) == 1, "Cannot create finder directory")
+    session.created = true
     local source
     if opts.lines then
-      session.input = vim.fn.tempname()
+      session.input = session.dir .. "/input"
       assert(vim.fn.writefile(opts.lines, session.input) == 0, "Cannot write finder input")
       source = "cat < " .. quote(session.input)
     else
@@ -52,7 +53,7 @@ function M.run(opts, callback)
       "--color=bg:#000000,fg:#ffffff,bg+:#c0c0c0,fg+:#ffffff,hl:#99ccff,hl+:#3399ff",
     }
     if opts.previews then
-      session.preview_dir = vim.fn.tempname()
+      session.preview_dir = session.dir .. "/preview"
       assert(vim.fn.mkdir(session.preview_dir, "p", 448) == 1, "Cannot create preview directory")
       for id, lines in pairs(opts.previews) do
         assert(vim.fn.writefile(lines, session.preview_dir .. "/" .. id) == 0, "Cannot write preview")
@@ -89,8 +90,10 @@ function M.run(opts, callback)
             if read_ok then lines = result end
           end
           local source_status
-          local status_ok, status_lines = pcall(vim.fn.readfile, session.status)
-          if status_ok then source_status = tonumber(status_lines[1]) end
+          if vim.fn.filereadable(session.status) == 1 then
+            local status_ok, status_lines = pcall(vim.fn.readfile, session.status)
+            if status_ok then source_status = tonumber(status_lines[1]) end
+          end
           session.job = nil
           cleanup()
           if source_status and source_status ~= 0
