@@ -20,6 +20,7 @@ function M.find_recent_buffers()
   end)
 
   local lines = {}
+  local previews = {}
   for _, buf in ipairs(buffers) do
     local name = buf.name
     if buf.loaded == 1 and name ~= ""
@@ -29,6 +30,7 @@ function M.find_recent_buffers()
       local display = vim.bo[buf.bufnr].buftype == "terminal"
         and name or vim.fn.fnamemodify(name, ":~:.")
       lines[#lines + 1] = buf.bufnr .. "\t" .. display:gsub("\n", "\\n")
+      previews[buf.bufnr] = vim.api.nvim_buf_get_lines(buf.bufnr, 0, -1, false)
     end
   end
 
@@ -40,7 +42,8 @@ function M.find_recent_buffers()
   run({
     lines = lines,
     title = "Buffers",
-    fzf = { "--prompt=Buffers> ", "--delimiter=\t", "--with-nth=2..", "--tiebreak=index", "--no-preview" },
+    previews = previews,
+    fzf = { "--prompt=Buffers> ", "--delimiter=\t", "--with-nth=2..", "--tiebreak=index" },
     parser = parser.buffer,
   })
 end
@@ -69,9 +72,10 @@ function M.live_grep(query)
   run({
     source = {
       "rg", "--no-heading", "--with-filename", "--line-number", "--column",
-      "--color=never", "--smart-case", "--", search_query ~= "" and search_query or " ", ".",
+      "--color=never", "--smart-case", "--", search_query ~= "" and search_query or ".", ".",
     },
     title = "Grep",
+    allow_empty = true,
     fzf = {
       "--prompt=Grep" .. (search_query == "" and "" or "(" .. search_query .. ")") .. ">",
       "--delimiter=:",
