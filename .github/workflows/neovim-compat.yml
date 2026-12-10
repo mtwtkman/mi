@@ -1,0 +1,32 @@
+name: Neovim compatibility
+on:
+  push:
+    paths:
+      - 'packages/neovim/**'
+      - '.github/workflows/neovim-compat.yml'
+  pull_request:
+    paths:
+      - 'packages/neovim/**'
+      - '.github/workflows/neovim-compat.yml'
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        neovim: ['v0.12.0', 'nightly']
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Neovim
+        env:
+          NVIM_VERSION: ${{ matrix.neovim }}
+        run: |
+          curl -fsSL "https://github.com/neovim/neovim/releases/download/${NVIM_VERSION}/nvim-linux-x86_64.tar.gz" -o /tmp/nvim.tar.gz
+          tar -xzf /tmp/nvim.tar.gz -C /tmp
+          echo /tmp/nvim-linux-x86_64/bin >> "$GITHUB_PATH"
+      - name: Check configuration and theme
+        run: |
+          nvim --version
+          mkdir -p "$HOME/.config"
+          cp -r packages/neovim/this "$HOME/.config/nvim"
+          nvim --headless -u NONE --cmd 'set runtimepath^=~/.config/nvim' -l packages/neovim/tests/smoke.lua

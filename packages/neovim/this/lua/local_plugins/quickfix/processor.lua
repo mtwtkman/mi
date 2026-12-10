@@ -41,7 +41,8 @@ end
 function M.fzf_to_qf(fzf_source_cmd, label, extra_opts, parse_fn)
   local term = build_fzf_term_buffer(fzf_source_cmd, extra_opts)
 
-  vim.fn.termopen(term.fzf_cmd, {
+  vim.fn.jobstart(term.fzf_cmd, {
+    term = true,
     on_exit = function()
       term.rollback_shada()
       local lines = {}

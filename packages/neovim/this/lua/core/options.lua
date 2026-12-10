@@ -9,16 +9,7 @@ vim.opt.shiftwidth = 2
 vim.opt.smartindent = true
 vim.opt.smarttab = true
 vim.opt.showmatch = true
-vim.opt.whichwrap = {
-  b = true,
-  s = true,
-  h = true,
-  l = true,
-  ["<"] = true,
-  [">"] = true,
-  ["["] = true,
-  ["]"] = true,
-}
+vim.o.whichwrap = "b,s,h,l,<,>,[,]"
 vim.opt.backup = false
 vim.opt.writebackup = false
 vim.opt.swapfile = false
@@ -32,9 +23,9 @@ vim.opt.clipboard = "unnamedplus"
 vim.opt.splitbelow = true
 vim.opt.splitright = true
 vim.opt.updatetime = 300
-vim.opt.shortmess:append("c")
-vim.opt.backspace = { "indent", "eol", "start" }
-vim.opt.switchbuf = { "useopen", "uselast" }
+vim.cmd("set shortmess+=c")
+vim.o.backspace = "indent,eol,start"
+vim.o.switchbuf = "useopen,uselast"
 
 vim.cmd.syntax("enable")
 vim.cmd.filetype({ "plugin", "indent", "on" })
@@ -51,14 +42,8 @@ vim.opt.cmdheight = 2
 vim.opt.wrap = false
 vim.opt.scrolloff = 5
 vim.opt.signcolumn = "yes"
-vim.cmd.highlight({"Normal", "guibg=NONE", "ctermbg=NONE"})
 vim.o.statusline = "%!v:lua.require('core.statusline').render()"
-vim.cmd.colorscheme("mi")
-vim.opt.completeopt = {
-  menu = true,
-  menuone = true,
-  select = false,
-}
+vim.o.completeopt = "menu,menuone,noselect"
 if vim.fn.executable("rg") == 1 then
   vim.o.grepprg = "rg --vimgrep --smart-case --hidden"
   vim.o.grepformat = "%f:%l:%c:%m"
