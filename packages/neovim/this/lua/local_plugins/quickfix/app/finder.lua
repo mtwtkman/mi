@@ -84,7 +84,7 @@ local function grep_options(query, dynamic)
 end
 
 function M.live_grep(query)
-  grep_options(query and query ~= "" and query or ".", false)
+  grep_options(query and query ~= "" and query or "^", false)
 end
 
 function M.dynamic_grep(query)
