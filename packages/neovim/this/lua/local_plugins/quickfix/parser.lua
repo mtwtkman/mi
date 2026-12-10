@@ -27,4 +27,13 @@ function M.buffer(line)
   end
 end
 
+function M.structured_grep(line)
+  local path, lnum, col, text = line:match("^([^\t]+)\t(%d+)\t(%d+)\t(.*)$")
+  if not path then return end
+  local ok, decoded = pcall(vim.base64.decode, path)
+  if ok then
+    return { filename = decoded, lnum = tonumber(lnum), col = tonumber(col), text = text }
+  end
+end
+
 return M
