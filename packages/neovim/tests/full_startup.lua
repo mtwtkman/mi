@@ -17,4 +17,17 @@ assert(vim.o.autocomplete)
 assert(vim.o.complete:find("F", 1, true))
 assert(vim.o.completeopt:find("popup", 1, true))
 dofile("packages/neovim/tests/completion.lua")
+assert(vim.fn.exists(":DiffviewOpen") == 2)
+assert(vim.fn.exists(":DiffviewClose") == 2)
+assert(vim.fn.exists(":DiffviewFileHistory") == 2)
+local packages = vim.pack.get()
+local found = false
+for _, p in ipairs(packages) do
+  assert(p.spec.name ~= "diffview.nvim", "Legacy Diffview installed in clean CI")
+  if p.spec.name == "diffview-plus.nvim" then
+    found = p.active and p.spec.src == "https://github.com/dlyongemallo/diffview-plus.nvim"
+  end
+end
+assert(found, "Diffview-plus must be active")
+assert(require("neogit.config").values.integrations.diffview ~= false)
 print("Full startup smoke test passed")

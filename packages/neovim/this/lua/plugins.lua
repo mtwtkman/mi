@@ -4,7 +4,7 @@ end
 
 vim.pack.add({
   github("lewis6991/gitsigns.nvim"),
-  github("sindrets/diffview.nvim"),
+  github("dlyongemallo/diffview-plus.nvim"),
   github("NeogitOrg/neogit"),
   github("linrongbin16/gitlinker.nvim"),
 })
