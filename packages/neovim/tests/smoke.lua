@@ -11,4 +11,13 @@ assert(vim.o.completeopt:find("noselect", 1, true))
 require("core.terminal")
 require("core.autocmds")
 require("core.commands")
+for _, name in ipairs({
+  "UpdatePackage", "RelativeNumberToggle", "ReloadInitLua",
+  "ReloadCurrentLuaFile", "FocusFile", "LspInfo",
+}) do
+  assert(vim.fn.exists(":" .. name) == 0, "Obsolete command: " .. name)
+end
+for _, name in ipairs({ "RenameFile", "CreateNewFile", "CleanupPackages" }) do
+  assert(vim.fn.exists(":" .. name) == 2, "Missing command: " .. name)
+end
 print("Neovim core smoke test passed")

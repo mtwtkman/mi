@@ -21,58 +21,52 @@ vim.api.nvim_create_user_command("CopyCurrentFileAbsolutePath", function(params)
   copy_current_buffer_path(true, params.bang)
 end, { bang = true })
 
+local file_ops = require("local_plugins.dir_manager")
 
-vim.api.nvim_create_user_command("ReloadInitLua", function()
-  vim.cmd[[luafile $MYVIMRC]]
-end, {})
-
-vim.api.nvim_create_user_command("ReloadCurrentLuaFile", function()
-  vim.cmd[[luafile %]]
-end, {})
+local function file_error(message)
+  vim.notify(tostring(message), vim.log.levels.ERROR)
+end
 
 vim.api.nvim_create_user_command("RenameFile", function()
-    local old_name = vim.api.nvim_buf_get_name(0)
-    if old_name == "" then
-      print("Error: Buffer has no file name")
-      return
-    end
-    local new_name = vim.fn.input("Rename to: ", old_name, "file")
-    if new_name == "" or new_name == old_name then
-      print("Rename cancelled")
-      return
-    end
-    vim.cmd("write " .. vim.fn.fnameescape(new_name))
-    local success, err = os.remove(old_name)
-    if not success then
-      print("Error deleting old file: " .. err)
-      return
-    end
-    vim.cmd("bwipeout " .. vim.fn.fnameescape(old_name))
-    vim.cmd("edit " .. vim.fn.fnameescape(new_name))
-    print("Renamed to: " .. new_name)
+  local buf = vim.api.nvim_get_current_buf()
+  local old_name = vim.api.nvim_buf_get_name(buf)
+  if old_name == "" or vim.bo[buf].buftype ~= "" then
+    return file_error("Current buffer is not a file")
+  end
+  if vim.bo[buf].modified then
+    return file_error("Save the buffer before renaming")
+  end
+  local stat = vim.uv.fs_lstat(old_name)
+  if not stat or stat.type ~= "file" then
+    return file_error("Current path is not a regular file")
+  end
+  local input = vim.fn.input("Rename to: ", old_name, "file")
+  local target = file_ops.destination(vim.fn.getcwd(), input)
+  if not target or target == old_name then return end
+  local ok, err = file_ops.change("rename", old_name, target, buf)
+  if not ok then return file_error(err) end
+  vim.api.nvim_buf_set_name(buf, target)
+  print("Renamed to: " .. target)
 end, {})
 
 vim.api.nvim_create_user_command("CreateNewFile", function()
   local here = vim.fn.expand("%:p:h")
-  local fullpath = vim.fn.input("Create new file: ", here .. "/", "file")
+  local input = vim.fn.input("Create new file: ", here .. "/", "file")
   vim.cmd("redraw")
-  if fullpath == "" then
-    print("Create cancelled")
-    return
-  elseif vim.fn.filereadable(fullpath) == 1 then
-    local confirm = vim.fn.input("Already created. Open " .. fullpath .. "? [y/N]: ")
+  local target = file_ops.destination(vim.fn.getcwd(), input)
+  if not target then return end
+  if vim.fn.filereadable(target) == 1 then
+    local confirm = vim.fn.input("Already created. Open " .. target .. "? [y/N]: ")
     vim.cmd("redraw")
-    if confirm ~= "y" then
-      print("")
-      return
-    end
-    vim.cmd.split({ args = { fullpath } })
+    if confirm ~= "y" and confirm ~= "Y" then return end
+    vim.cmd.split({ args = { target }, magic = { file = false, bar = false } })
     return
   end
-  vim.cmd.split({ args = { fullpath } })
-  vim.cmd.write()
+  local ok, err = file_ops.change("create_file", nil, target)
+  if not ok then return file_error(err) end
+  vim.cmd.split({ args = { target }, magic = { file = false, bar = false } })
   vim.cmd.startinsert()
-  print("Created " .. fullpath)
+  print("Created " .. target)
 end, {})
 
 local function resize_window_by_ratio(direction, percentage)
@@ -94,13 +88,10 @@ end
 vim.api.nvim_create_user_command("ResizeWindowHorizontal", function(params) resize_window_by_ratio("h", params.args) end, { nargs = 1 })
 vim.api.nvim_create_user_command("ResizeWindowVertical", function(params) resize_window_by_ratio("v", params.args) end, { nargs = 1 })
 
-vim.api.nvim_create_user_command("RelativeNumberToggle", function() vim.opt.relativenumber = not vim.o.relativenumber end, {})
-
 vim.api.nvim_create_user_command("Grep", function(opts)
   qf_finder.live_grep(opts.args)
 end, { nargs = "*" })
 
-vim.api.nvim_create_user_command("LspInfo", function() vim.cmd("checkhealth vim.lsp") end, {})
 vim.api.nvim_create_user_command("LspLog", function()
   vim.cmd("tabe " .. vim.lsp.log.get_filename())
   vim.cmd("set ft=lsplog")
@@ -114,10 +105,6 @@ vim.api.nvim_create_user_command("QuickfixView", function(opts)
   })
   vim.cmd("copen")
 end, { nargs = 1, complete = 'command'})
-
-vim.api.nvim_create_user_command("FocusFile", function() vim.cmd("tabe %") end, {})
-
-vim.api.nvim_create_user_command("UpdatePackage", function() vim.pack.update() end, {})
 
 vim.api.nvim_create_user_command("CleanupPackages", function(opts)
   require("plugins").cleanup(opts.bang)
