@@ -9,5 +9,6 @@ jaq
 make
 man-db
 neovim
+python3
 ripgrep
 tmux
