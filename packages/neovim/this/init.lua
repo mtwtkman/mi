@@ -1,6 +1,5 @@
-if vim.loader then
-  vim.loader.enable()
-end
+assert(vim.fn.has("nvim-0.13") == 1, "mi requires Neovim 0.13 or newer")
+vim.loader.enable()
 require("core.options")
 vim.cmd.colorscheme("mi")
 require("plugins")

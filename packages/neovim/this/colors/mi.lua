@@ -102,5 +102,5 @@ vim.api.nvim_set_hl(0, "DiagnosticError", { fg = color_table.light_red, bg = nil
 vim.api.nvim_set_hl(0, "DiagnosticOk", { fg = color_table.light_green, bg = nil, bold = false })
 vim.api.nvim_set_hl(0, "DiagnosticHint", { fg = color_table.light_magenta, bg = nil, bold = false })
 
--- netrw
+-- directory browser
 vim.api.nvim_set_hl(0, "Directory", { fg = color_table.white, bg = nil, bold = true })
