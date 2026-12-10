@@ -57,6 +57,8 @@ function M.run(opts)
         vim.cmd("vsplit")
       elseif key == "ctrl-x" then
         vim.cmd("split")
+      elseif key == "ctrl-t" then
+        vim.cmd("tab split")
       end
       local win = vim.api.nvim_get_current_win()
       vim.api.nvim_win_set_buf(win, first.buf)
