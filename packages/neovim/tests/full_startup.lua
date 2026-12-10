@@ -14,6 +14,8 @@ for _, name in ipairs({ "cmp", "cmp_nvim_lsp", "cmp_buffer", "cmp_path" }) do
   assert(not pcall(require, name), name .. " must not be installed in clean CI")
 end
 assert(vim.o.autocomplete)
+assert(vim.o.pumborder == "single")
+assert(vim.api.nvim_get_hl(0, { name = "PmenuBorder", link = false }).fg == 0xffffff)
 assert(vim.o.complete:find("F", 1, true))
 assert(vim.o.completeopt:find("popup", 1, true))
 dofile("packages/neovim/tests/completion.lua")

@@ -86,6 +86,7 @@ vim.api.nvim_set_hl(0, "CurSearch", { fg = color_table.white, bg = color_table.d
 vim.api.nvim_set_hl(0, "Visual", { fg = color_table.black, bg = color_table.white, bold = false })
 
 -- native completion
+vim.api.nvim_set_hl(0, "PmenuBorder", { fg = color_table.white, bg = color_table.dark_grey2 })
 vim.api.nvim_set_hl(0, "Pmenu", { fg = color_table.white, bg = color_table.dark_grey2 })
 vim.api.nvim_set_hl(0, "PmenuSel", { fg = color_table.black, bg = color_table.white })
 
