@@ -3,9 +3,9 @@ import base64
 import json
 import os
 import signal
-import tempfile
 import subprocess
 import sys
+import tempfile
 
 
 def raw(value):
@@ -24,10 +24,6 @@ class Cancelled(Exception):
     pass
 
 
-def cancel(signum, frame):
-    raise Cancelled()
-
-
 def stop(proc):
     if proc.poll() is None:
         proc.terminate()
@@ -43,13 +39,23 @@ def search(query):
         return 0
     proc = None
     signals = (signal.SIGTERM, signal.SIGHUP, signal.SIGINT)
-    previous = {sig: signal.signal(sig, cancel) for sig in signals}
+    cancelled = False
+
+    def request_cancel(signum, frame):
+        nonlocal cancelled
+        cancelled = True
+        if proc is not None:
+            raise Cancelled()
+
+    previous = {sig: signal.signal(sig, request_cancel) for sig in signals}
     try:
         with tempfile.TemporaryFile() as errors:
             proc = subprocess.Popen(
                 ["rg", "--no-config", "--json", "--smart-case", "--", query, "."],
                 stdout=subprocess.PIPE, stderr=errors,
             )
+            if cancelled:
+                raise Cancelled()
             for line in proc.stdout:
                 event = json.loads(line)
                 if event["type"] != "match":
