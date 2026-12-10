@@ -7,7 +7,6 @@ vim.keymap.set("n", "<leader>cf", ":CopyCurrentFileRelativePath<CR>", { silent =
 vim.keymap.set("n", "<leader>cd", ":CopyCurrentFileRelativePath!<CR>", { silent = true })
 vim.keymap.set("n", "<leader>cF", ":CopyCurrentFileAbsolutePath<CR>", { silent = true })
 vim.keymap.set("n", "<leader>cD", ":CopyCurrentFileAbsolutePath!<CR>", { silent = true })
-vim.keymap.set("n", "gx", function() return ":silent execute '!xdg-open' shellescape(expand('<cfile>'), 1)<cr>" end, { silent = true })
 vim.keymap.set("n", "j", "gj", { silent = true })
 vim.keymap.set("n", "k", "gk", { silent = true })
 vim.keymap.set("v", "v", "$h", { silent = true })

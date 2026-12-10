@@ -36,4 +36,16 @@ dofile("packages/neovim/tests/ftplugins.lua")
 dofile("packages/neovim/tests/cleanup_packages.lua")
 dofile("packages/neovim/tests/finder.lua")
 dofile("packages/neovim/tests/dir_manager.lua")
+-- Native mappings must remain available after applying mi's LSP attach hook.
+local buf = vim.api.nvim_get_current_buf()
+require("lsp.config").make_default().on_attach({
+  supports_method = function() return false end,
+}, buf)
+for _, key in ipairs({ "grr", "gri", "grn", "gra", "grt", "gx" }) do
+  assert(vim.fn.maparg(key, "n") ~= "", "Missing native mapping: " .. key)
+end
+for _, key in ipairs({ "gr", "gi", "<space>D", "<space>rn", "<space>ca", "g<C-k>" }) do
+  assert(vim.fn.maparg(key, "n", false, true).buffer ~= 1, "Obsolete buffer mapping: " .. key)
+end
+assert(vim.fn.maparg("<C-s>", "i") ~= "", "Missing native signature help mapping")
 print("Full startup smoke test passed")
