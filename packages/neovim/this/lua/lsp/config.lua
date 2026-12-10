@@ -6,7 +6,10 @@ local hl = {
 }
 
 local on_attach = function(client, bufnr)
-  vim.api.nvim_set_option_value("omnifunc", "v:lua.vim.lsp.omnifunc", { buf = bufnr })
+  if client:supports_method("textDocument/completion", bufnr) then
+    vim.bo[bufnr].omnifunc = "v:lua.vim.lsp.omnifunc"
+    vim.lsp.completion.enable(true, client.id, bufnr, { autotrigger = false })
+  end
 
   vim.diagnostic.config({
     signs = {
@@ -43,7 +46,7 @@ local lsp_flags = {
   debounce_text_changes = 150
 }
 
-local capabilities = require("cmp_nvim_lsp").default_capabilities()
+local capabilities = vim.lsp.protocol.make_client_capabilities()
 
 local make_default = function()
   return {

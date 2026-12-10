@@ -85,9 +85,9 @@ vim.api.nvim_set_hl(0, "CurSearch", { fg = color_table.white, bg = color_table.d
 -- visual
 vim.api.nvim_set_hl(0, "Visual", { fg = color_table.black, bg = color_table.white, bold = false })
 
--- nvim-cmp
-vim.api.nvim_set_hl(0, "CmpItemAbbrDefault", { fg = color_table.white, bg = nil, bold = false })
-vim.api.nvim_set_hl(0, "CmpItemAbbrMatchDefault", { fg = color_table.white, bg = nil, bold = false })
+-- native completion
+vim.api.nvim_set_hl(0, "Pmenu", { fg = color_table.white, bg = color_table.dark_grey2 })
+vim.api.nvim_set_hl(0, "PmenuSel", { fg = color_table.black, bg = color_table.white })
 
 -- neogit
 vim.api.nvim_set_hl(0, "NeogitDiffAdd", { fg = color_table.white, bg = color_table.dark_green, bold = false })
