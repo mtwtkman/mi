@@ -11,7 +11,7 @@ end
 
 local defaults = {
   "--reverse", "--extended", "--multi", "--inline-info",
-  "--expect=ctrl-q,ctrl-v,ctrl-x",
+  "--expect=ctrl-q,ctrl-v,ctrl-x,ctrl-t",
   "--prompt=fzf>", "--ansi",
   "--bind=ctrl-f:page-down,ctrl-b:page-up,ctrl-^:first,ctrl-/:last",
   "--color=bg:#000000,fg:#ffffff,bg+:#c0c0c0,fg+:#ffffff,hl:#99ccff,hl+:#3399ff",
