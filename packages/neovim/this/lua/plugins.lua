@@ -3,11 +3,9 @@ local function github(repo)
 end
 
 vim.pack.add({
-  github("nvim-lua/plenary.nvim"),
   github("hrsh7th/cmp-nvim-lsp"),
   github("hrsh7th/cmp-path"),
   github("hrsh7th/nvim-cmp"),
-  github("hrsh7th/cmp-cmdline"),
   github("hrsh7th/cmp-buffer"),
   github("lewis6991/gitsigns.nvim"),
   github("sindrets/diffview.nvim"),
@@ -89,20 +87,8 @@ function setup_nvim_cmp()
       { name = "snippets" },
     }),
   })
-  cmp.setup.cmdline({ "/", "?" }, {
-    mapping = cmp.mapping.preset.cmdline(),
-    sources = {
-      { name = "buffer" },
-    },
-  })
-  cmp.setup.cmdline(":", {
-    mapping = cmp.mapping.preset.cmdline(),
-    sources = cmp.config.sources({
-      { name = "path" },
-    }, {
-      { name = "cmdline" },
-    }),
-  })
+  -- Native command-line completion owns these modes.
+  cmp.setup.cmdline({ ":", "/", "?" }, { enabled = false })
 end
 setup_nvim_cmp()
 

@@ -26,3 +26,11 @@ jobs:
           mkdir -p "$HOME/.config"
           cp -r packages/neovim/this "$HOME/.config/nvim"
           nvim --headless -u NONE --cmd 'set runtimepath^=~/.config/nvim' -l packages/neovim/tests/smoke.lua
+      - name: Check full startup with pinned plugins
+        env:
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          timeout 180 nvim --headless \
+            --cmd 'lua local add = vim.pack.add; vim.pack.add = function(specs, opts) opts = opts or {}; opts.confirm = false; return add(specs, opts) end' \
+            -c 'lua local ok, err = pcall(dofile, "packages/neovim/tests/full_startup.lua"); if not ok then io.stderr:write(tostring(err) .. "\\n"); vim.cmd("cquit") end' \
+            -c 'qa!'
