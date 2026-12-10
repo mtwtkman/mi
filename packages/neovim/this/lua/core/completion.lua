@@ -1,5 +1,5 @@
 local M = {}
-local snippets = require("core.snippets")
+local snippets = require("local_plugins.snippets")
 
 local function before_cursor()
   local col = vim.api.nvim_win_get_cursor(0)[2]
@@ -7,7 +7,7 @@ local function before_cursor()
 end
 
 function M.snippet_complete(findstart, base)
-  local available = snippets[vim.bo.filetype]
+  local available = snippets.get(vim.bo.filetype)
   if findstart == 1 then
     if not available then return -3 end
     local prefix = before_cursor()
@@ -56,6 +56,7 @@ function M.expand_item(item)
 end
 
 function M.setup()
+  vim.api.nvim_create_user_command("ReloadSnippets", snippets.reload, { desc = "Clear snippet cache" })
   vim.o.autocomplete = true
   vim.o.pumborder = "single"
   vim.o.completeopt = "menu,menuone,noselect,popup"

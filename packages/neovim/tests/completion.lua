@@ -1,18 +1,50 @@
-local completion = require("core.completion")
-vim.cmd("enew")
-vim.bo.filetype = "ruby"
-local items = completion.snippet_complete(0, "db")
-assert(#items == 1 and items[1].word == "dbg")
-assert(items[1].user_data.mi_snippet:find("binding.break", 1, true))
-vim.bo.filetype = "python"
-items = completion.snippet_complete(0, "pd")
-assert(#items == 1 and items[1].word == "pdb")
-vim.bo.filetype = "text"
-assert(#completion.snippet_complete(0, "") == 0)
-assert(completion.snippet_complete(1, "") == -3)
-assert(type(vim.fn.getcompletion("./", "file")) == "table")
-assert(vim.fn.maparg("<Tab>", "i") ~= "")
-assert(vim.fn.maparg("<CR>", "i") ~= "")
-assert(vim.fn.maparg("<C-o>", "i") ~= "")
-assert(#vim.api.nvim_get_autocmds({ group = "MiInsertCompletion", event = "CompleteDone" }) == 1)
-print("Native completion smoke test passed")
+local loader = require("local_plugins.snippets")
+local original_stdpath = vim.fn.stdpath
+local tmp = vim.fn.tempname()
+vim.fn.mkdir(tmp .. "/snippets", "p")
+vim.fn.stdpath = function(kind)
+  if kind == "data" then return tmp end
+  return original_stdpath(kind)
+end
+local function write(ft, content)
+  vim.fn.writefile({ content }, tmp .. "/snippets/" .. ft .. ".json")
+end
+local function run()
+  write("ruby", vim.json.encode({ dbg = "require 'debug';binding.break\\n$0" }))
+  write("python", vim.json.encode({ pdb = "import pdb;pdb.set_trace();\\n$0" }))
+  local completion = require("core.completion")
+  vim.cmd("enew")
+  vim.bo.filetype = "ruby"
+  local items = completion.snippet_complete(0, "db")
+  assert(#items == 1 and items[1].word == "dbg")
+  assert(items[1].user_data.mi_snippet:find("binding.break", 1, true))
+  vim.bo.filetype = "python"
+  items = completion.snippet_complete(0, "pd")
+  assert(#items == 1 and items[1].word == "pdb")
+  vim.bo.filetype = "text"
+  assert(#completion.snippet_complete(0, "") == 0)
+  assert(completion.snippet_complete(1, "") == -3)
+  assert(type(vim.fn.getcompletion("./", "file")) == "table")
+  assert(vim.fn.maparg("<Tab>", "i") ~= "")
+  assert(vim.fn.maparg("<CR>", "i") ~= "")
+  assert(vim.fn.maparg("<C-o>", "i") ~= "")
+  assert(#vim.api.nvim_get_autocmds({ group = "MiInsertCompletion", event = "CompleteDone" }) == 1)
+  print("Native completion smoke test passed")
+  write("ruby", vim.json.encode({ new = "new" }))
+  assert(loader.get("ruby").dbg)
+  assert(loader.get("text") == nil)
+  write("text", vim.json.encode({ test = "test" }))
+  assert(loader.get("text") == nil)
+  vim.cmd("ReloadSnippets")
+  assert(loader.get("ruby").new == "new")
+  assert(loader.get("text").test == "test")
+  write("invalid", "{")
+  assert(loader.get("invalid") == nil)
+  write("bad", vim.json.encode({ bad = 123 }))
+  assert(loader.get("bad") == nil)
+end
+local ok, err = pcall(run)
+vim.fn.stdpath = original_stdpath
+loader.reload()
+vim.fn.delete(tmp, "rf")
+assert(ok, err)
