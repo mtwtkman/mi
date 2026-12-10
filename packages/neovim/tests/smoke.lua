@@ -13,11 +13,11 @@ require("core.autocmds")
 require("core.commands")
 for _, name in ipairs({
   "UpdatePackage", "RelativeNumberToggle", "ReloadInitLua",
-  "ReloadCurrentLuaFile", "FocusFile", "LspInfo",
+  "ReloadCurrentLuaFile", "FocusFile", "LspInfo", "CleanupPackages",
 }) do
   assert(vim.fn.exists(":" .. name) == 0, "Obsolete command: " .. name)
 end
-for _, name in ipairs({ "RenameFile", "CreateNewFile", "CleanupPackages" }) do
+for _, name in ipairs({ "RenameFile", "CreateNewFile" }) do
   assert(vim.fn.exists(":" .. name) == 2, "Missing command: " .. name)
 end
 -- Verify the defaults we rely on, even in the minimal CI startup.
