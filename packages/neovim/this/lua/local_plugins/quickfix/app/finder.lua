@@ -68,35 +68,32 @@ function M.buffer_search()
   })
 end
 
+local grep_helper = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h") .. "/grep.py"
+
 function M.live_grep(query)
-  if vim.fn.executable("rg") ~= 1 then
-    vim.notify("Missing executable: rg", vim.log.levels.ERROR)
-    return
+  for _, executable in ipairs({ "rg", "python3" }) do
+    if vim.fn.executable(executable) ~= 1 then
+      vim.notify("Missing executable: " .. executable, vim.log.levels.ERROR)
+      return
+    end
   end
-  local search_query = query or ""
-  local preview = string.format(
-    "cat -- {1} | sed '{2}s/.*/%s&%s/'",
-    string.char(27) .. "[1;4m",
-    string.char(27) .. "[0m"
-  )
-  local reload = "if [ -n {q} ]; then " .. command({
-    "rg", "--no-heading", "--with-filename", "--line-number", "--column",
-    "--color=never", "--smart-case", "--",
-  }) .. " {q} . || test $? -eq 1; fi"
+  local reload = command({ "python3", grep_helper, "search" }) .. " {q}"
+  local preview = command({ "python3", grep_helper, "preview" }) .. " {1} {2}"
   run({
     lines = {},
     title = "Grep",
     fzf = {
       "--prompt=Grep> ",
       "--disabled",
-      "--query=" .. search_query,
+      "--query=" .. (query or ""),
       "--bind=start:reload:" .. reload,
       "--bind=change:reload:" .. reload,
-      "--delimiter=:",
+      "--delimiter=\t",
+      "--with-nth=4..",
       "--preview=" .. preview,
       "--preview-window=right:50%:border-left:+{2}-/2:~3",
     },
-    parser = parser.grep,
+    parser = parser.structured_grep,
   })
 end
 
