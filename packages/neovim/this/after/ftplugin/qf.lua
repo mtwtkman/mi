@@ -1,73 +1,56 @@
 local function open_qf_entry(cmd)
-  local entry = vim.fn.getqflist()[vim.fn.line(".")]
-  if not entry then return end
-
-  local current_buf = vim.api.nvim_get_current_buf()
-  local target_buf = entry.bufnr > 0 and entry.bufnr or vim.fn.bufnr(entry.filename)
-
-  local should_jump_only = (cmd == "" and targert_buf == current_buf)
+  local idx = vim.fn.line(".")
+  local entry = vim.fn.getqflist()[idx]
+  if not entry or entry.valid ~= 1 then return end
 
   vim.cmd("cclose")
-
-  if should_jump_only then
-    -- noop
-  elseif target_buf > 0 then
-    local prefix = (cmd ~= "" and cmd .. " sbuffer " or "buffer ")
-    vim.cmd(prefix .. target_buf)
-  else
-    local edit_cmd = (cmd == "horizontal" and "split" or (cmd == "vertical" and "vsplit") or (cmd == "tab" and "tabedit" or "edit"))
-    vim.cmd(edit_cmd .. " " .. vim.fn.fnameescape(entry.filename))
-  end
-  vim.api.nvim_win_set_cursor(0, { entry.lnum, entry.col - 1 })
+  if cmd then vim.cmd(cmd) end
+  vim.cmd(idx .. "cc")
   vim.cmd("normal! zz")
 end
 
-local function open_in_current_buffer()
-  local qf_idx = vim.fn.line(".")
-  vim.cmd("wincmd p")
-  vim.cmd(qf_idx .. "cc")
-  vim.cmd("cclose")
-end
+local group = vim.api.nvim_create_augroup("MiQuickfix" .. vim.api.nvim_get_current_buf(), { clear = true })
 
 vim.api.nvim_create_autocmd("CursorMoved", {
-  buf = 0,
+  group = group,
+  buffer = 0,
   callback = function()
     local qf_list = vim.fn.getqflist()
-    if #qf_list == 1 then return end
+    if #qf_list <= 1 then return end
 
-    local line = vim.fn.line(".")
-    local entry = qf_list[line]
+    local entry = qf_list[vim.fn.line(".")]
+    if not entry or entry.valid ~= 1 or entry.bufnr <= 0 then return end
+    local fname = vim.api.nvim_buf_get_name(entry.bufnr)
+    if fname == "" then return end
+    vim.cmd("pedit " .. vim.fn.fnameescape(fname))
 
-    if entry and entry.valid == 1 then
-      local fname = vim.api.nvim_buf_get_name(entry.bufnr)
-      vim.cmd("pedit " .. fname)
-
-      for _, win in ipairs(vim.api.nvim_list_wins()) do
-        if vim.wo[win].previewwindow then
-          vim.api.nvim_win_set_cursor(win, {entry.lnum, entry.col - 1})
-          vim.api.nvim_win_call(win, function()
-            vim.cmd("normal! zz")
-          end)
-          break
-        end
+    for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+      if vim.wo[win].previewwindow then
+        local buf = vim.api.nvim_win_get_buf(win)
+        local row = math.max(1, math.min(entry.lnum, vim.api.nvim_buf_line_count(buf)))
+        local line = vim.api.nvim_buf_get_lines(buf, row - 1, row, false)[1] or ""
+        local col = math.max(0, math.min(entry.col - 1, #line))
+        vim.api.nvim_win_set_cursor(win, { row, col })
+        vim.api.nvim_win_call(win, function() vim.cmd("normal! zz") end)
+        break
       end
     end
   end,
 })
 
 vim.wo.wrap = false
-vim.keymap.set("n", "q", ":q<CR>", { silent = true, buf = 0 })
-vim.keymap.set("n", "<CR>", function() open_qf_entry("") end, { buf = 0, silent = true })
-vim.keymap.set("n", "s", function() open_qf_entry("horizontal") end, { buf = 0, silent = true })
-vim.keymap.set("n", "v", function() open_qf_entry("vertical") end, { buf = 0, silent = true })
-vim.keymap.set("n", "t", function() open_qf_entry("tab") end, { buf = 0, silent = true})
+local opts = { buffer = true, silent = true }
+vim.keymap.set("n", "q", "<cmd>cclose<CR>", opts)
+vim.keymap.set("n", "<CR>", function() open_qf_entry() end, opts)
+vim.keymap.set("n", "o", function() open_qf_entry() end, opts)
+vim.keymap.set("n", "s", function() open_qf_entry("split") end, opts)
+vim.keymap.set("n", "v", function() open_qf_entry("vsplit") end, opts)
+vim.keymap.set("n", "t", function() open_qf_entry("tab split") end, opts)
 
 vim.api.nvim_create_autocmd("BufWinLeave", {
-  buf = 0,
+  group = group,
+  buffer = 0,
   callback = function()
     vim.cmd("pclose")
   end,
 })
-
-vim.keymap.set("n", "o", open_in_current_buffer, { buf = 0, silent = true })
-vim.keymap.set("n", "<CR>", open_in_current_buffer, { buf = 0, silent = true })
