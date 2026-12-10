@@ -2,6 +2,7 @@ local M = {}
 
 function build_fzf_term_buffer(fzf_source_cmd, extra_opts)
   local temp_file = vim.fn.tempname()
+  local cwd = vim.fn.getcwd()
   local origin_buf = vim.api.nvim_get_current_buf()
   local origin_path = vim.api.nvim_buf_get_name(origin_buf)
 
@@ -32,6 +33,7 @@ function build_fzf_term_buffer(fzf_source_cmd, extra_opts)
     win = win,
     buf = buf,
     temp_file = temp_file,
+    cwd = cwd,
     origin_buf = origin_buf,
     origin_path = origin_path,
     rollback_shada = rollback_shada
@@ -43,6 +45,7 @@ function M.fzf_to_qf(fzf_source_cmd, label, extra_opts, parse_fn)
 
   vim.fn.jobstart(term.fzf_cmd, {
     term = true,
+    cwd = term.cwd,
     on_exit = function()
       term.rollback_shada()
       local lines = {}
@@ -74,10 +77,20 @@ function M.fzf_to_qf(fzf_source_cmd, label, extra_opts, parse_fn)
 
         if res.bufnr then
           item.bufnr = res.bufnr
-        elseif res.filename == term.origin_path then
-          item.bufnr = term.origin_buf
+        elseif res.filename then
+          local path = res.filename
+          if path:sub(1, 2) == "~/" then
+            path = vim.fs.joinpath(vim.env.HOME, path:sub(3))
+          elseif path:sub(1, 1) ~= "/" then
+            path = vim.fs.joinpath(term.cwd, path)
+          end
+          if path == term.origin_path then
+            item.bufnr = term.origin_buf
+          else
+            item.filename = path
+          end
         else
-          item.filename = res.filename
+          goto continue
         end
         table.insert(items, item)
         ::continue::
