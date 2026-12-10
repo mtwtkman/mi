@@ -62,28 +62,33 @@ function M.buffer_search()
   })
 end
 
-function M.live_grep(query)
-  local search_query = query or ""
-  local preview = string.format(
-    "cat -- {1} | sed '{2}s/.*/%s&%s/'",
-    string.char(27) .. "[1;4m",
-    string.char(27) .. "[0m"
-  )
+local function grep_options(query, dynamic)
+  local script = vim.api.nvim_get_runtime_file("lua/local_plugins/quickfix/grep.lua", false)[1]
+  local command = require("local_plugins.quickfix.fzf").command
+  local helper = { vim.v.progpath, "--headless", "-u", "NONE", "-i", "NONE", "-l", script }
+  local source = vim.list_extend(vim.deepcopy(helper), { "search", query })
+  local preview = command(vim.list_extend(vim.deepcopy(helper), { "preview" })) .. " {1} {2}"
+  local options = {
+    "--prompt=Grep> ", "--delimiter=\t", "--with-nth=4..",
+    "--preview=" .. preview, "--preview-window=right:50%:border-left",
+  }
+  if dynamic then
+    local reload = command(vim.list_extend(vim.deepcopy(helper), { "search" }))
+    vim.list_extend(options, { "--disabled", "--query=" .. query,
+      "--bind=change:reload:" .. reload .. " {q}" })
+  end
   run({
-    source = {
-      "rg", "--no-heading", "--with-filename", "--line-number", "--column",
-      "--color=never", "--smart-case", "--", search_query ~= "" and search_query or ".", ".",
-    },
-    title = "Grep",
-    allow_empty = true,
-    fzf = {
-      "--prompt=Grep" .. (search_query == "" and "" or "(" .. search_query .. ")") .. ">",
-      "--delimiter=:",
-      "--preview=" .. preview,
-      "--preview-window=right:50%:border-left:+{2}-/2:~3",
-    },
-    parser = parser.grep,
+    source = source, title = "Grep", allow_empty = true,
+    fzf = options, parser = parser.structured_grep,
   })
+end
+
+function M.live_grep(query)
+  grep_options(query and query ~= "" and query or ".", false)
+end
+
+function M.dynamic_grep(query)
+  grep_options(query or "", true)
 end
 
 return M
