@@ -33,7 +33,22 @@ end
 assert(found, "Diffview-plus must be active")
 assert(require("neogit.config").values.integrations.diffview ~= false)
 dofile("packages/neovim/tests/ftplugins.lua")
-dofile("packages/neovim/tests/cleanup_packages.lua")
+-- All declared packages must be active before native :packdel ++all is safe.
+local declared = {
+  ["gitsigns.nvim"] = true, ["diffview-plus.nvim"] = true,
+  ["neogit"] = true, ["gitlinker.nvim"] = true, ["haskell-tools.nvim"] = true,
+}
+for _, plugin in ipairs(vim.pack.get(nil, { info = false })) do
+  if declared[plugin.spec.name] then
+    assert(plugin.active, "Inactive declared package: " .. plugin.spec.name)
+    declared[plugin.spec.name] = nil
+  end
+end
+assert(next(declared) == nil, "Missing declared package")
+assert(vim.fn.exists(":CleanupPackages") == 0)
+assert(vim.fn.exists(":packdel") == 2)
+assert(type(vim.g.haskell_tools.hls.on_attach) == "function")
+assert(package.loaded["haskell-tools"] == nil, "Haskell tooling initialized before opening a Haskell file")
 dofile("packages/neovim/tests/finder.lua")
 dofile("packages/neovim/tests/dir_manager.lua")
 -- Native mappings must remain available after applying mi's LSP attach hook.
