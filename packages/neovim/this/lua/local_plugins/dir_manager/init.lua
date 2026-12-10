@@ -93,8 +93,15 @@ local function run(buf, action)
   local creating = action == "create_file" or action == "create_directory"
   if not creating and not source then return fail("No entry selected") end
 
+  local original_stat = source and uv.fs_lstat(source) or nil
   local function apply(target)
     if context(buf) ~= dir then return fail("Directory changed; retry the operation") end
+    if not creating then
+      local stat = uv.fs_lstat(source)
+      if not original_stat or not stat or stat.dev ~= original_stat.dev or stat.ino ~= original_stat.ino then
+        return fail("Selected entry changed; retry the operation")
+      end
+    end
     local ok, err = M.change(action, source, target, buf)
     if not ok then return fail(err) end
     api.nvim_feedkeys(vim.keycode("<Plug>(nvim-dir-reload)"), "m", false)
