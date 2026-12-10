@@ -3,94 +3,11 @@ local function github(repo)
 end
 
 vim.pack.add({
-  github("hrsh7th/cmp-nvim-lsp"),
-  github("hrsh7th/cmp-path"),
-  github("hrsh7th/nvim-cmp"),
-  github("hrsh7th/cmp-buffer"),
   github("lewis6991/gitsigns.nvim"),
   github("sindrets/diffview.nvim"),
   github("NeogitOrg/neogit"),
   github("linrongbin16/gitlinker.nvim"),
 })
-
-function setup_nvim_cmp()
-  local cmp = require("cmp")
-  local all_snippets = require("core.snippets")
-  local snippets_source = {}
-  snippets_source.new = function()
-    return setmetatable({}, { __index = snippets_source })
-  end
-  function snippets_source:complete(params, callback)
-    local ft = vim.bo.filetype
-    local snips = all_snippets[ft] or {}
-    local items = {}
-    for trigger, body in pairs(snips) do
-      table.insert(items, {
-        label = trigger,
-        kind = cmp.lsp.CompletionItemKind.Snippet,
-        insertText = body,
-        insertTextFormat = cmp.lsp.InsertTextFormat.Snippet,
-      })
-    end
-    callback(items)
-  end
-  cmp.register_source("snippets", snippets_source.new())
-  local has_words_before = function()
-    unpack = unpack or table.unpack
-    local line, col = unpack(vim.api.nvim_win_get_cursor(0))
-    return col ~= 0 and vim.api.nvim_buf_get_lines(0, line - 1, line, true)[1]:sub(col, col):match("%s") == nil
-  end
-  cmp.setup({
-    enabled = function()
-      return vim.api.nvim_get_option_value("buftype", { buf = 0 }) ~= "prompt"
-    end,
-    snippet = {
-      expand = function(args)
-        vim.snippet.expand(args.body)
-      end,
-    },
-    window = {
-      completion = cmp.config.window.bordered({ border = "rounded" }),
-      documentation = cmp.config.window.bordered({ border = "rounded" }),
-    },
-    mapping = cmp.mapping.preset.insert({
-      ["<C-b>"] = cmp.mapping.scroll_docs(-4),
-      ["<C-f>"] = cmp.mapping.scroll_docs(4),
-      ["<C-o>"] = cmp.mapping.complete(),
-      ["<C-e>"] = cmp.mapping.abort(),
-      ["<CR>"] = cmp.mapping.confirm({ select = true }),
-      ["<Tab>"] = cmp.mapping(function(fallback)
-        if cmp.visible() then
-          cmp.select_next_item()
-        elseif vim.snippet.active({ direction = 1 }) then
-          vim.snippet.jump(1)
-        elseif has_words_before() then
-          cmp.complete()
-        else
-          fallback()
-        end
-      end, { "i", "s" }),
-      ["<S-Tab>"] = cmp.mapping(function(fallback)
-        if cmp.visible() then
-          cmp.select_prev_item()
-        elseif vim.snippet.active({ direction = -1 }) then
-          vim.snippet.jump(-1)
-        else
-          fallback()
-        end
-      end, { "i", "s" }),
-    }),
-    sources = cmp.config.sources({
-      { name = "nvim_lsp" },
-      { name = "buffer" },
-      { name = "path" },
-      { name = "snippets" },
-    }),
-  })
-  -- Native command-line completion owns these modes.
-  cmp.setup.cmdline({ ":", "/", "?" }, { enabled = false })
-end
-setup_nvim_cmp()
 
 require("gitsigns").setup({
   on_attach = function(bufnr)
