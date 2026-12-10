@@ -29,4 +29,39 @@ vim.cmd("cclose")
 vim.cmd("lcd " .. vim.fn.fnameescape(original_cwd))
 vim.fn.delete(root, "rf")
 assert(ok, err)
+local special = "./a:12:34:\tfile.lua"
+local record = vim.base64.encode(special) .. "\t7\t3\ttext:with:colons"
+local structured = parser.structured_grep(record)
+assert(structured.filename == special and structured.lnum == 7 and structured.col == 3)
+assert(parser.structured_grep("invalid") == nil)
+
+-- Exercise startup failure, cancellation and repeat invocation without fzf.
+local saved_start, saved_stop, saved_notify = vim.fn.jobstart, vim.fn.jobstop, vim.notify
+local exit, stopped, launched
+local before = #vim.api.nvim_list_wins()
+local success, failure = pcall(function()
+  vim.notify = function() end
+  vim.fn.jobstart = function() return -1 end
+  fzf.run({ source = { "true" }, cwd = original_cwd }, function() error("unexpected selection") end)
+  assert(#vim.api.nvim_list_wins() == before)
+  vim.fn.jobstart = function(_, opts)
+    launched = (launched or 0) + 1
+    exit = opts.on_exit
+    return 123
+  end
+  vim.fn.jobstop = function(id) stopped = id end
+  local opts = { source = { "true" }, cwd = original_cwd }
+  local callback = function() error("unexpected selection") end
+  fzf.run(opts, callback)
+  fzf.run(opts, callback)
+  assert(launched == 1)
+  exit(123, 130)
+  assert(vim.wait(1000, function() return #vim.api.nvim_list_wins() == before end))
+  fzf.run(opts, callback)
+  assert(launched == 2)
+  vim.api.nvim_win_close(vim.api.nvim_get_current_win(), true)
+  assert(vim.wait(1000, function() return stopped == 123 end))
+end)
+vim.fn.jobstart, vim.fn.jobstop, vim.notify = saved_start, saved_stop, saved_notify
+assert(success, failure)
 print("Finder regression tests passed")
