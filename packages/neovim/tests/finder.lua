@@ -54,3 +54,39 @@ for _ = 1, 2 do
   assert(#vim.api.nvim_list_wins() == windows)
   workspace = nil
 end
+
+-- Mock terminal jobs to verify session lifecycle without requiring fzf.
+local saved_start, saved_stop, saved_notify = vim.fn.jobstart, vim.fn.jobstop, vim.notify
+local exit, stopped, launched
+local before = #vim.api.nvim_list_wins()
+local success, failure = pcall(function()
+  local notices = {}
+  vim.notify = function(message) notices[#notices + 1] = message end
+  vim.fn.jobstart = function() return -1 end
+  local opts = { lines = { "test" }, cwd = original_cwd }
+  local callback = function() error("unexpected selection") end
+  for _ = 1, 2 do
+    fzf.run(opts, callback)
+    assert(#vim.api.nvim_list_wins() == before)
+  end
+  assert(#notices == 2)
+  assert(notices[1]:find("Cannot start fzf job", 1, true))
+  vim.fn.jobstart = function(_, job_opts)
+    launched = (launched or 0) + 1
+    exit = job_opts.on_exit
+    return 123
+  end
+  vim.fn.jobstop = function(id) stopped = id end
+  fzf.run(opts, callback)
+  fzf.run(opts, callback)
+  assert(launched == 1)
+  exit(123, 130)
+  assert(vim.wait(1000, function() return #vim.api.nvim_list_wins() == before end))
+  fzf.run(opts, callback)
+  assert(launched == 2)
+  vim.api.nvim_win_close(vim.api.nvim_get_current_win(), true)
+  assert(vim.wait(1000, function() return stopped == 123 end))
+end)
+vim.fn.jobstart, vim.fn.jobstop, vim.notify = saved_start, saved_stop, saved_notify
+assert(success, failure)
+print("Finder lifecycle tests passed")
