@@ -66,23 +66,26 @@ vim.api.nvim_create_user_command("CreateNewFile", function()
       print("")
       return
     end
-    vim.cmd("split " .. fullpath)
+    vim.cmd.split({ args = { fullpath } })
     return
   end
-  vim.cmd("split " .. fullpath .. " | write | startinsert")
+  vim.cmd.split({ args = { fullpath } })
+  vim.cmd.write()
+  vim.cmd.startinsert()
   print("Created " .. fullpath)
 end, {})
 
 local function resize_window_by_ratio(direction, percentage)
-  local win = vim.api.nvim_get_current_win()
-  local ratio = tonumber(percentage) / 100
-  if ratio == nil or ratio > 100 then
+  local value = tonumber(percentage)
+  if not value or value <= 0 or value > 100 then
+    vim.notify("Resize percentage must be between 0 and 100 (exclusive of 0)", vim.log.levels.WARN)
     return
   end
+  local ratio = value / 100
   if direction == "v" then
-    vim.cmd("vertical resize " .. math.floor(vim.o.columns * ratio))
+    vim.cmd("vertical resize " .. math.max(1, math.floor(vim.o.columns * ratio)))
   else
-    vim.cmd("resize " .. math.floor(vim.o.lines * ratio))
+    vim.cmd("resize " .. math.max(1, math.floor(vim.o.lines * ratio)))
   end
   vim.opt.wfh = true
   vim.opt.wfw = true
