@@ -29,21 +29,23 @@ function M.run(opts, callback)
     if active ~= session then return end
     active = nil
     if session.group then pcall(vim.api.nvim_del_augroup_by_id, session.group) end
-    if stop and session.job then pcall(vim.fn.jobstop, session.job) end
+    if stop and session.job and session.job > 0 then pcall(vim.fn.jobstop, session.job) end
     if session.win and vim.api.nvim_win_is_valid(session.win) then
       pcall(vim.api.nvim_win_close, session.win, true)
     end
     if session.buf and vim.api.nvim_buf_is_valid(session.buf) then
       pcall(vim.api.nvim_buf_delete, session.buf, { force = true })
     end
-    if session.dir then vim.fn.delete(session.dir, "rf") end
+    if session.created then vim.fn.delete(session.dir, "rf") end
   end
 
   local ok, err = pcall(function()
     session.dir = vim.fn.tempname()
     assert(vim.fn.mkdir(session.dir, "", 448) == 1, "Cannot create finder workspace")
+    session.created = true
     local output = session.dir .. "/output"
     local status = session.dir .. "/status"
+    local errors = session.dir .. "/errors"
     local source
     if opts.lines then
       local input = session.dir .. "/input"
@@ -66,7 +68,7 @@ function M.run(opts, callback)
     -- The status file distinguishes a producer error from ordinary fzf cancellation.
     -- A producer terminated early by a successful selection may not write a status.
     local pipeline = "( " .. source .. "; rc=$?; printf '%s\\n' \"$rc\" > "
-      .. quote(status) .. " ) | " .. M.command(argv) .. " > " .. quote(output)
+      .. quote(status) .. " ) 2>" .. quote(errors) .. " | " .. M.command(argv) .. " > " .. quote(output)
 
     session.buf = vim.api.nvim_create_buf(false, true)
     vim.b[session.buf].is_fzf_term = true
@@ -102,14 +104,20 @@ function M.run(opts, callback)
       on_exit = function(_, code)
         vim.schedule(function()
           if active ~= session then return end
-          local read_ok, result = pcall(vim.fn.readfile, output)
-          local status_ok, statuses = pcall(vim.fn.readfile, status)
-          local producer = status_ok and tonumber(statuses[1]) or nil
+          local function read(path)
+            if vim.fn.filereadable(path) ~= 1 then return nil end
+            local success, result = pcall(vim.fn.readfile, path)
+            return success and result or nil
+          end
+          local result = code == 0 and read(output) or nil
+          local producer = tonumber((read(status) or {})[1])
+          local diagnostic = table.concat(read(errors) or {}, "\n")
           cleanup(false)
           if producer and producer ~= 0 and producer ~= 141
             and not (opts.allow_no_match and producer == 1) then
-            vim.notify("Finder source exited with status " .. producer, vim.log.levels.ERROR)
-          elseif code == 0 and read_ok then
+            vim.notify("Finder source exited with status " .. producer
+              .. (diagnostic == "" and "" or ": " .. diagnostic), vim.log.levels.ERROR)
+          elseif code == 0 and result then
             callback(result)
           elseif code ~= 1 and code ~= 130 and code ~= 143 and code ~= 129 then
             vim.notify("Finder exited with status " .. code, vim.log.levels.WARN)

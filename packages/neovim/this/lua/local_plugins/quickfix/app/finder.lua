@@ -47,7 +47,8 @@ function M.find_recent_buffers()
     preview_buffers = true,
     prepare = function(dir)
       for _, id in ipairs(ids) do
-        vim.fn.writefile(vim.api.nvim_buf_get_lines(id, 0, -1, false), dir .. "/buffer-" .. id)
+        assert(vim.fn.writefile(vim.api.nvim_buf_get_lines(id, 0, -1, false), dir .. "/buffer-" .. id) == 0,
+          "Cannot write buffer preview")
       end
     end,
     parser = parser.buffer,
