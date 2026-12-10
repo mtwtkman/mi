@@ -1,4 +1,4 @@
-local qf_finder = require("local_plugins.quickfix.app.finder")
+local qf_finder = require("local_plugins.quickfix")
 
 local function copy_current_buffer_path(is_absolute, is_directory)
   local value = "%:."
