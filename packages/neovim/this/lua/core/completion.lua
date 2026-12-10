@@ -57,6 +57,7 @@ end
 
 function M.setup()
   vim.o.autocomplete = true
+  vim.o.pumborder = "single"
   vim.o.completeopt = "menu,menuone,noselect,popup"
   vim.o.completefunc = "v:lua.require'core.completion'.snippet_complete"
   vim.o.complete = "o,F,.,w,b,Fv:lua.require'core.completion'.path_complete"
