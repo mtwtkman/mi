@@ -38,8 +38,11 @@ jobs:
       - name: Check grep subprocess lifecycle
         run: |
           if ! command -v rg >/dev/null 2>&1; then
-            sudo apt-get update
-            sudo apt-get install -y ripgrep
+            version=14.1.1
+            archive="ripgrep-${version}-x86_64-unknown-linux-musl"
+            curl --retry 3 -fsSL "https://github.com/BurntSushi/ripgrep/releases/download/${version}/${archive}.tar.gz" -o /tmp/rg.tar.gz
+            tar -xzf /tmp/rg.tar.gz -C /tmp
+            export PATH="/tmp/${archive}:$PATH"
           fi
           rg --version
           python3 packages/neovim/tests/test_grep.py

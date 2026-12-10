@@ -108,8 +108,8 @@ local function run(buf, action)
   end
 
   if action == "delete" then
-    vim.ui.select({ "Cancel", "Delete" }, { prompt = "Delete " .. vim.fn.strtrans(source) .. "?" }, function(choice)
-      if choice == "Delete" then apply() end
+    vim.ui.input({ prompt = "Delete " .. vim.fn.strtrans(source) .. "? [y/N] " }, function(input)
+      if input == "y" or input == "Y" then apply() end
     end)
     return
   end
