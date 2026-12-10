@@ -30,3 +30,24 @@ vim.cmd("lcd " .. vim.fn.fnameescape(original_cwd))
 vim.fn.delete(root, "rf")
 assert(ok, err)
 print("Finder regression tests passed")
+
+-- Exercise startup failure without launching an external interactive process.
+local jobstart, notify = vim.fn.jobstart, vim.notify
+local notifications = {}
+local windows = #vim.api.nvim_list_wins()
+local failure_ok, failure_err = pcall(function()
+  vim.fn.jobstart = function() return -1 end
+  vim.notify = function(message) notifications[#notifications + 1] = message end
+  for _ = 1, 2 do
+    fzf.run({ cwd = vim.fn.getcwd(), lines = { "test" } }, function()
+      error("Unexpected finder callback")
+    end)
+    assert(#vim.api.nvim_list_wins() == windows)
+  end
+  assert(#notifications == 2)
+  for _, message in ipairs(notifications) do
+    assert(message:find("Cannot start fzf job", 1, true), message)
+  end
+end)
+vim.fn.jobstart, vim.notify = jobstart, notify
+assert(failure_ok, failure_err)
