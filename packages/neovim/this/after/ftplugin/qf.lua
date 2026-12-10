@@ -30,7 +30,7 @@ local function open_in_current_buffer()
 end
 
 vim.api.nvim_create_autocmd("CursorMoved", {
-  buffer = 0,
+  buf = 0,
   callback = function()
     local qf_list = vim.fn.getqflist()
     if #qf_list == 1 then return end
@@ -56,18 +56,18 @@ vim.api.nvim_create_autocmd("CursorMoved", {
 })
 
 vim.wo.wrap = false
-vim.keymap.set("n", "q", ":q<CR>", { silent = true, buffer = true })
-vim.keymap.set("n", "<CR>", function() open_qf_entry("") end, { buffer = true, silent = true })
-vim.keymap.set("n", "s", function() open_qf_entry("horizontal") end, { buffer = true, silent = true })
-vim.keymap.set("n", "v", function() open_qf_entry("vertical") end, { buffer = true, silent = true })
-vim.keymap.set("n", "t", function() open_qf_entry("tab") end, { buffer = true, silent = true})
+vim.keymap.set("n", "q", ":q<CR>", { silent = true, buf = true })
+vim.keymap.set("n", "<CR>", function() open_qf_entry("") end, { buf = true, silent = true })
+vim.keymap.set("n", "s", function() open_qf_entry("horizontal") end, { buf = true, silent = true })
+vim.keymap.set("n", "v", function() open_qf_entry("vertical") end, { buf = true, silent = true })
+vim.keymap.set("n", "t", function() open_qf_entry("tab") end, { buf = true, silent = true})
 
 vim.api.nvim_create_autocmd("BufWinLeave", {
-  buffer = 0,
+  buf = 0,
   callback = function()
     vim.cmd("pclose")
   end,
 })
 
-vim.keymap.set("n", "o", open_in_current_buffer, { buffer = true, silent = true })
-vim.keymap.set("n", "<CR>", open_in_current_buffer, { buffer = true, silent = true })
+vim.keymap.set("n", "o", open_in_current_buffer, { buf = true, silent = true })
+vim.keymap.set("n", "<CR>", open_in_current_buffer, { buf = true, silent = true })

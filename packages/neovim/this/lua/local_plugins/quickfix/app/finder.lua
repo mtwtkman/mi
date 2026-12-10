@@ -19,7 +19,7 @@ function M.find_recent_buffers()
     local name = vim.api.nvim_buf_get_name(bufnr)
 
     local ft = vim.bo[bufnr].filetype
-    if ft == "netrw" or ft == "directory" or vim.fn.isdirectory(name) == 1 then
+    if ft == "directory" or vim.fn.isdirectory(name) == 1 then
       goto continue
     end
 

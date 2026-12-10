@@ -1,4 +1,5 @@
 -- Test core settings independently of third-party plugins and network access.
+assert(vim.fn.has("nvim-0.13") == 1)
 require("core.options")
 vim.cmd.colorscheme("mi")
 assert(vim.g.colors_name == "mi")
