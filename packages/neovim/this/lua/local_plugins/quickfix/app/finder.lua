@@ -1,101 +1,85 @@
-local fzf_to_qf = require("local_plugins.quickfix.processor").fzf_to_qf
+local run = require("local_plugins.quickfix.processor").run
 local parser = require("local_plugins.quickfix.parser")
 
 local M = {}
 
 function M.find_files()
-  fzf_to_qf("fd --type f -H -E '.git' --strip-cwd-prefix", "Files", "", parser.grep_style)
+  run({
+    source = { "fd", "--type", "f", "-H", "-E", ".git", "--strip-cwd-prefix" },
+    title = "Files",
+    fzf = { "--preview=cat -- {}" },
+    parser = parser.file,
+  })
 end
 
 function M.find_recent_buffers()
-  local bufs = vim.api.nvim_list_bufs()
+  local buffers = vim.fn.getbufinfo({ buflisted = 1 })
+  table.sort(buffers, function(a, b)
+    if a.lastused == b.lastused then return a.bufnr > b.bufnr end
+    return a.lastused > b.lastused
+  end)
+
   local lines = {}
-
-  for _, bufnr in ipairs(bufs) do
-    if not vim.api.nvim_buf_is_loaded(bufnr) then
-      goto continue
+  for _, buf in ipairs(buffers) do
+    local name = buf.name
+    if buf.loaded == 1 and name ~= ""
+      and vim.bo[buf.bufnr].filetype ~= "directory"
+      and vim.fn.isdirectory(name) == 0
+      and not vim.b[buf.bufnr].is_fzf_term then
+      local display = vim.bo[buf.bufnr].buftype == "terminal"
+        and name or vim.fn.fnamemodify(name, ":~:.")
+      lines[#lines + 1] = buf.bufnr .. "\t" .. display:gsub("\n", "\\n")
     end
-
-    local name = vim.api.nvim_buf_get_name(bufnr)
-
-    local ft = vim.bo[bufnr].filetype
-    if ft == "directory" or vim.fn.isdirectory(name) == 1 then
-      goto continue
-    end
-
-    local status, is_fzf = pcall(vim.api.nvim_buf_get_var, bufnr, "is_fzf_term")
-
-    if status and is_fzf then
-      goto continue
-    end
-
-    local is_term = name:match("term://") == "term://"
-    local rel_name = is_term and string.format("[%d] %s", bufnr, name) or vim.fn.fnamemodify(name, ":~:.")
-
-    if rel_name == "" or vim.fn.isdirectory(vim.fn.expand(rel_name)) == 1 then
-      goto continue
-    end
-
-    if is_term then
-      local tmpdir = vim.fn.tempname()
-      vim.fn.mkdir(tmpdir, "p")
-      local tmp = vim.fs.joinpath(tmpdir, ("termbuf-%d"):format(bufnr))
-      print(tmp)
-      vim.fn.writefile(vim.api.nvim_buf_get_lines(bufnr, 0, -1, false), tmp)
-      table.insert(lines, tmp)
-      goto continue
-    end
-    table.insert(lines, rel_name)
-
-    ::continue::
   end
+
   if #lines == 0 then
-    print("No buffer history in this session.")
+    vim.notify("No buffer history in this session.")
     return
   end
-  local seen = {}
-  local unique_lines = {}
-  for i = #lines, 1, -1 do
-    if not seen[lines[i]] then
-      table.insert(unique_lines, lines[i])
-      seen[lines[i]] = true
-    end
-  end
-  local source = "echo " .. vim.fn.shellescape(table.concat(unique_lines, "\n"))
-  fzf_to_qf(source, "Buffers", "--prompt='Buffers> ' --tiebreak=index", parser.file_or_term)
+
+  run({
+    lines = lines,
+    title = "Buffers",
+    fzf = { "--prompt=Buffers> ", "--delimiter=\t", "--with-nth=2..", "--tiebreak=index", "--no-preview" },
+    parser = parser.buffer,
+  })
 end
 
 function M.buffer_search()
-  local file = vim.fn.expand("%")
-  local cmd = "grep -n '' " .. vim.fn.shellescape(file)
-  fzf_to_qf(cmd, "Buffer Search", "--no-preview", parser.buffer_local)
-end
+  local lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
+  for i, line in ipairs(lines) do
+    lines[i] = i .. ":" .. line
+  end
 
-local ansi_esc = string.char(27)
+  run({
+    lines = lines,
+    title = "Buffer Search",
+    fzf = { "--no-preview" },
+    parser = parser.buffer_local,
+  })
+end
 
 function M.live_grep(query)
   local search_query = query or ""
-  local word = (search_query ~= "") and vim.fn.shellescape(search_query) or "' '"
-  local cmd = string.format("rg --vimgrep --smart-case %s . | awk -F: '!seen[$1\":\"$2]++'", word)
-  local prompt_str = "--prompt='Grep" .. (search_query == "" and "" or "(" .. search_query ..")") .. ">'"
-  local preview_cmd = string.format(
-    "--preview \"cat {1} | sed '{2}s/.*/%s&%s/'\"",
+  local preview = string.format(
+    "cat -- {1} | sed '{2}s/.*/%s&%s/'",
     string.char(27) .. "[1;4m",
     string.char(27) .. "[0m"
   )
-  local fzf_options = {
-    prompt_str,
-    "--delimiter ':'",
-    preview_cmd,
-    "--preview-window 'right:50%:border-left:+{2}-/2:~3'",
-    "--ansi",
-  }
-  fzf_to_qf(
-    cmd,
-    "Grep",
-    table.concat(fzf_options, " "),
-    parser.grep_style
-  )
+  run({
+    source = {
+      "rg", "--no-heading", "--with-filename", "--line-number", "--column",
+      "--color=never", "--smart-case", "--", search_query ~= "" and search_query or " ", ".",
+    },
+    title = "Grep",
+    fzf = {
+      "--prompt=Grep" .. (search_query == "" and "" or "(" .. search_query .. ")") .. ">",
+      "--delimiter=:",
+      "--preview=" .. preview,
+      "--preview-window=right:50%:border-left:+{2}-/2:~3",
+    },
+    parser = parser.grep,
+  })
 end
 
 return M
