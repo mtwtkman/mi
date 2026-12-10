@@ -1,6 +1,6 @@
-local run = require("local_plugins.quickfix.processor").run
-local parser = require("local_plugins.quickfix.parser")
-local command = require("local_plugins.quickfix.fzf").command
+local run = require("local_plugins.finder.processor").run
+local parser = require("local_plugins.finder.parser")
+local command = require("local_plugins.finder.fzf").command
 
 local M = {}
 

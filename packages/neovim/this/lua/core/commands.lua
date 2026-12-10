@@ -1,4 +1,4 @@
-local qf_finder = require("local_plugins.quickfix")
+local finder = require("local_plugins.finder")
 
 local function copy_current_buffer_path(is_absolute, is_directory)
   local value = "%:."
@@ -89,7 +89,7 @@ vim.api.nvim_create_user_command("ResizeWindowHorizontal", function(params) resi
 vim.api.nvim_create_user_command("ResizeWindowVertical", function(params) resize_window_by_ratio("v", params.args) end, { nargs = 1 })
 
 vim.api.nvim_create_user_command("Grep", function(opts)
-  qf_finder.live_grep(opts.args)
+  finder.live_grep(opts.args)
 end, { nargs = "*" })
 
 vim.api.nvim_create_user_command("LspLog", function()

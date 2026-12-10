@@ -8,7 +8,7 @@ for _, name in ipairs({
   "live_grep",
 }) do
   M[name] = function(...)
-    return require("local_plugins.quickfix.app.finder")[name](...)
+    return require("local_plugins.finder.app.finder")[name](...)
   end
 end
 

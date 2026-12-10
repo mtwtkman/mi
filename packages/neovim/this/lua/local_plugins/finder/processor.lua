@@ -1,12 +1,14 @@
-local fzf = require("local_plugins.quickfix.fzf")
+local fzf = require("local_plugins.finder.fzf")
+local actions = require("local_plugins.finder.actions")
 local M = {}
 
 function M.run(opts)
   local cwd = vim.fn.getcwd()
+  local origin_win = vim.api.nvim_get_current_win()
   local origin_buf = vim.api.nvim_get_current_buf()
   opts.cwd = cwd
 
-  fzf.run(opts, function(lines)
+  fzf.run(opts, function(lines, key)
     local items = {}
     for _, line in ipairs(lines) do
       local res = opts.parser(line, origin_buf)
@@ -28,11 +30,7 @@ function M.run(opts)
       end
     end
 
-    if #items == 0 then return end
-    vim.fn.setqflist({}, "r", { title = opts.title, items = items })
-    vim.cmd("botright copen 10")
-    local win = vim.fn.getqflist({ winid = 0 }).winid
-    if win > 0 then vim.api.nvim_set_current_win(win) end
+    actions.apply(items, key, origin_win, opts.title)
   end)
 end
 
