@@ -1,1 +1,1 @@
-vim.keymap.set("n", "q", ":DiffviewClose<CR>", { silent = true, buf = true })
+vim.keymap.set("n", "q", ":DiffviewClose<CR>", { silent = true, buf = 0 })
