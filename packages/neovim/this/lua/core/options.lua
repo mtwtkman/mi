@@ -1,5 +1,7 @@
 vim.g.mapleader = ","
 
+-- Use native file watching for external edits (including AI agents).
+vim.o.autoread = true
 vim.opt.hidden = true
 vim.opt.undofile = true
 vim.opt.encoding = "UTF-8"
