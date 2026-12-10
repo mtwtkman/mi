@@ -7,6 +7,7 @@ gcc
 make
 neovim
 openssh
+python
 ripgrep
 tmux
 jaq
