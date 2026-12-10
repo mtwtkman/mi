@@ -94,7 +94,14 @@ function M.live_grep(query)
       "--preview=" .. preview,
       "--preview-window=right:50%:border-left:+{2}-/2:~3",
     },
-    parser = parser.structured_grep,
+    parser = function(line)
+      local diagnostic = line:match("^ERROR\t0\t0\t(.*)$")
+      if diagnostic then
+        vim.notify(diagnostic, vim.log.levels.ERROR)
+        return nil
+      end
+      return parser.structured_grep(line)
+    end,
   })
 end
 
