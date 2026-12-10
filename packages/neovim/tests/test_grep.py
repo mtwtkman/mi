@@ -8,7 +8,7 @@ import tempfile
 import time
 import unittest
 
-HELPER = Path(__file__).resolve().parents[1] / "this/lua/local_plugins/quickfix/grep.py"
+HELPER = Path(__file__).resolve().parents[1] / "this/lua/local_plugins/finder/grep.py"
 
 
 class GrepTests(unittest.TestCase):

@@ -1,7 +1,7 @@
 -- Public entry points must not load implementation modules until called.
-local finder_module = "local_plugins.quickfix.app.finder"
+local finder_module = "local_plugins.finder.app.finder"
 assert(package.loaded[finder_module] == nil)
-local quickfix = require("local_plugins.quickfix")
+local finder = require("local_plugins.finder")
 assert(package.loaded[finder_module] == nil)
 local saved_preload = package.preload[finder_module]
 local calls = {}
@@ -16,13 +16,13 @@ package.preload[finder_module] = function()
   return stub
 end
 for _, name in ipairs({ "find_files", "find_recent_buffers", "buffer_search", "live_grep" }) do
-  assert(quickfix[name]("query") == name)
+  assert(finder[name]("query") == name)
   assert(vim.deep_equal(calls[#calls], { name, "query" }))
 end
 package.loaded[finder_module] = nil
 package.preload[finder_module] = saved_preload
 
-local parser = require("local_plugins.quickfix.parser")
+local parser = require("local_plugins.finder.parser")
 assert(parser.file("a:12:34:b").filename == "a:12:34:b")
 local grep = parser.grep("./a:b.lua:10:25:hello:world")
 assert(grep.filename == "./a:b.lua" and grep.lnum == 10 and grep.col == 25)
@@ -31,8 +31,8 @@ assert(parser.grep("invalid") == nil)
 assert(parser.buffer("12\tterm://bash").bufnr == 12)
 assert(parser.buffer_local("8:unsaved", 42).bufnr == 42)
 
-local fzf = require("local_plugins.quickfix.fzf")
-local processor = require("local_plugins.quickfix.processor")
+local fzf = require("local_plugins.finder.fzf")
+local processor = require("local_plugins.finder.processor")
 local original_run = fzf.run
 local original_cwd = vim.fn.getcwd()
 local root = vim.fn.tempname()
