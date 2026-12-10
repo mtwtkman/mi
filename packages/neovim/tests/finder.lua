@@ -73,6 +73,39 @@ local ok, err = pcall(function()
   vim.cmd("tabclose")
   assert(vim.api.nvim_get_current_tabpage() == origin_tab)
   assert(vim.deep_equal(previous, vim.fn.getqflist()))
+  local selections = { root .. "/a:12:34:b", root .. "/second file" }
+  for _, key in ipairs({ "ctrl-t", "ctrl-v", "ctrl-x" }) do
+    local before_tabs = #vim.api.nvim_list_tabpages()
+    local before_wins = vim.api.nvim_tabpage_list_wins(origin_tab)
+    local original_windows = {}
+    for _, win in ipairs(before_wins) do original_windows[win] = true end
+    fzf.run = function(_, callback) callback(selections, key) end
+    processor.run({ title = "Files", parser = parser.file })
+    local opened = {}
+    if key == "ctrl-t" then
+      assert(#vim.api.nvim_list_tabpages() == before_tabs + #selections)
+      for _, tab in ipairs(vim.api.nvim_list_tabpages()) do
+        if tab ~= origin_tab then
+          local win = vim.api.nvim_tabpage_get_win(tab)
+          opened[vim.api.nvim_buf_get_name(vim.api.nvim_win_get_buf(win))] = true
+        end
+      end
+      vim.api.nvim_set_current_tabpage(origin_tab)
+      vim.cmd("tabonly")
+    else
+      local wins = vim.api.nvim_tabpage_list_wins(origin_tab)
+      assert(#wins == #before_wins + #selections)
+      for _, win in ipairs(wins) do
+        if not original_windows[win] then
+          opened[vim.api.nvim_buf_get_name(vim.api.nvim_win_get_buf(win))] = true
+          vim.api.nvim_win_close(win, false)
+        end
+      end
+    end
+    for _, filename in ipairs(selections) do assert(opened[filename], filename) end
+    assert(vim.deep_equal(previous, vim.fn.getqflist()))
+    vim.api.nvim_set_current_win(origin)
+  end
 end)
 fzf.run = original_run
 vim.cmd("cclose")
