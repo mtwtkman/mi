@@ -4,11 +4,19 @@ assert(uv.fs_mkdir(root, 448))
 local oldwin = api.nvim_get_current_win()
 local ok, err = pcall(function()
   vim.cmd("new")
+  -- Full startup tests run from -c before VimEnter; native dir defers its
+  -- initial directory handling until that event. Exercise the real startup hook.
   vim.cmd.edit({ args = { root }, magic = { file = false, bar = false } })
+  if vim.v.vim_did_enter == 0 then
+    api.nvim_exec_autocmds("VimEnter", { group = "nvim.dir", modeline = false })
+  end
   assert(vim.bo.filetype == "directory", "Native directory listing not active")
   local buf = api.nvim_get_current_buf()
-  for _, key in ipairs({ "r", "m", "d", "c", "C", "<CR>", "-", "R" }) do
+  for _, key in ipairs({ "r", "m", "d", "c", "C" }) do
     assert(vim.fn.maparg(key, "n", false, true).buffer == 1, "Missing directory mapping: " .. key)
+  end
+  for _, plug in ipairs({ "open", "up", "reload" }) do
+    assert(vim.fn.maparg("<Plug>(nvim-dir-" .. plug .. ")", "n") ~= "", "Missing native directory action: " .. plug)
   end
   local dm = require("local_plugins.dir_manager")
   local function path(name) return root .. "/" .. name end
