@@ -13,7 +13,7 @@ MI_PROFILE=container ./mi deploy
 ```
 
 The default configuration packages are read from `profiles/boxkit-container/deploy.packages`: `git`, `pi`, and `neovim`.
-Install Pi separately using the official installer or a project-local Boxkit setup hook. Command-line tools such as `fzf` and `ripgrep` must be installed separately
+Install Pi separately using the official installer or a project-local Boxkit setup hook. Command-line tools such as `fzf`, `ripgrep`, and Python 3 (for structured live grep) must be installed separately
 using the container's package manager, for example with
 `[packages] additional = ...` in `boxkit.ini`.
 
