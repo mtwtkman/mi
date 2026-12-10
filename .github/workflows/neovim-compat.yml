@@ -34,3 +34,9 @@ jobs:
             --cmd 'lua local add = vim.pack.add; vim.pack.add = function(specs, opts) opts = opts or {}; opts.confirm = false; return add(specs, opts) end' \
             -c 'lua local ok, err = pcall(dofile, "packages/neovim/tests/full_startup.lua"); if not ok then io.stderr:write(tostring(err) .. "\\n"); vim.cmd("cquit") end' \
             -c 'qa!'
+
+      - name: Check grep subprocess lifecycle
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ripgrep
+          python3 packages/neovim/tests/test_grep.py
