@@ -4,6 +4,7 @@ fzf
 gcc
 make
 neovim
+python3
 ripgrep
 tmux
 jaq

@@ -30,3 +30,27 @@ vim.cmd("lcd " .. vim.fn.fnameescape(original_cwd))
 vim.fn.delete(root, "rf")
 assert(ok, err)
 print("Finder regression tests passed")
+
+
+local structured = parser.structured_grep("613a31323a33343a62\t7\t9\tdisplay")
+assert(structured.filename == "a:12:34:b")
+assert(structured.lnum == 7 and structured.col == 9)
+assert(parser.structured_grep("bad") == nil)
+assert(parser.structured_grep("abc\t1\t1\tbad") == nil)
+
+-- A prepare failure must leave no window, workspace or active session behind.
+local windows = #vim.api.nvim_list_wins()
+local workspace
+for _ = 1, 2 do
+  fzf.run({
+    cwd = vim.fn.getcwd(),
+    lines = {},
+    prepare = function(dir)
+      workspace = dir
+      error("intentional preparation failure")
+    end,
+  }, function() error("failed finder must not call back") end)
+  assert(workspace and vim.fn.isdirectory(workspace) == 0)
+  assert(#vim.api.nvim_list_wins() == windows)
+  workspace = nil
+end

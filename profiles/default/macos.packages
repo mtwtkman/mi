@@ -12,5 +12,6 @@ neovim
 openssh
 docker
 docker-compose
+python
 ripgrep
 tmux
