@@ -40,7 +40,7 @@ local function emit(line)
     display(path), ":", data.line_number, ":", col, ":", display(text), "\n")
   io.flush()
 end
-local proc = vim.system({ "rg", "--json", "--smart-case", "--", query, "." }, {
+local proc = vim.system({ "rg", "--no-config", "--json", "--smart-case", "--", query, "." }, {
   stdout = function(err, chunk)
     if err or not chunk then return end
     pending = pending .. chunk
