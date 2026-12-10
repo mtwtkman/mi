@@ -20,4 +20,15 @@ end
 for _, name in ipairs({ "RenameFile", "CreateNewFile", "CleanupPackages" }) do
   assert(vim.fn.exists(":" .. name) == 2, "Missing command: " .. name)
 end
+-- Verify the defaults we rely on, even in the minimal CI startup.
+assert(vim.o.hidden and vim.o.smarttab and vim.o.incsearch and vim.o.ruler)
+assert(not vim.o.backup)
+assert(vim.o.encoding:lower() == "utf-8")
+assert(vim.o.backspace == "indent,eol,start")
+assert(vim.o.history == 1000)
+local lsp = require("lsp.config").make_default()
+assert(type(lsp.on_attach) == "function")
+assert(lsp.flags == nil and lsp.capabilities == nil)
+assert(vim.diagnostic.config().float.border == "rounded")
+assert(vim.diagnostic.config().signs.text[vim.diagnostic.severity.ERROR] ~= nil)
 print("Neovim core smoke test passed")
