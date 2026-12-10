@@ -11,6 +11,7 @@ end
 
 local defaults = {
   "--reverse", "--extended", "--multi", "--inline-info",
+  "--expect=ctrl-q,ctrl-v,ctrl-x",
   "--prompt=fzf>", "--ansi",
   "--bind=ctrl-f:page-down,ctrl-b:page-up,ctrl-^:first,ctrl-/:last",
   "--color=bg:#000000,fg:#ffffff,bg+:#c0c0c0,fg+:#ffffff,hl:#99ccff,hl+:#3399ff",
@@ -118,7 +119,8 @@ function M.run(opts, callback)
             vim.notify("Finder source exited with status " .. producer
               .. (diagnostic == "" and "" or ": " .. diagnostic), vim.log.levels.ERROR)
           elseif code == 0 and result then
-            callback(result)
+            local key = table.remove(result, 1)
+            callback(result, key)
           elseif code ~= 1 and code ~= 130 and code ~= 143 and code ~= 129 then
             vim.notify("Finder exited with status " .. code, vim.log.levels.WARN)
           end
