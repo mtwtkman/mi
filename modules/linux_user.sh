@@ -39,7 +39,7 @@ if ! systemctl --user is-active --quiet ssh-agent.service; then
   systemctl --user start ssh-agent.service
 fi
 if [[ -n "${SSH_AUTH_SOCK:-}" && "$SSH_AUTH_SOCK" != "${XDG_RUNTIME_DIR}/ssh-agent.sock" ]]; then
-  printf "Another SSH agent is in use at %s; it was not stopped. New shells should use %s/ssh-agent.sock.\n" "$SSH_AUTH_SOCK" "$XDG_RUNTIME_DIR" >&2
+  printf "Another SSH agent is in use at %s; it was not stopped. Existing agent settings are preserved; explicitly select %s/ssh-agent.sock to switch.\n" "$SSH_AUTH_SOCK" "$XDG_RUNTIME_DIR" >&2
 fi
 printf "SSH agent service enabled and started.\n"
-printf "Export SSH_AUTH_SOCK=\${XDG_RUNTIME_DIR}/ssh-agent.sock in the host login environment.\n"
+printf "New Bash shells use the shared socket if SSH_AUTH_SOCK is empty.\n"
