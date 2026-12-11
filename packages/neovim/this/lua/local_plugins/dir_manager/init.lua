@@ -20,7 +20,16 @@ end
 
 function M.entry(dir, line)
   local name = line:gsub("/$", ""):gsub("%z", "\n")
-  if not basename(name) then return nil end
+  if name:sub(1, 1) == "/" or name:sub(-1) == "/" then return nil end
+  local parts = vim.split(name, "/", { plain = true })
+  for i, part in ipairs(parts) do
+    if not basename(part) then return nil end
+    -- Never operate through a symlink directory in a synthetic nested entry.
+    if i < #parts then
+      local parent = uv.fs_lstat(vim.fs.joinpath(dir, table.concat(parts, "/", 1, i)))
+      if not parent or parent.type ~= "directory" then return nil end
+    end
+  end
   return vim.fs.joinpath(dir, name)
 end
 
@@ -131,7 +140,7 @@ local function run(buf, action)
         target = vim.fs.joinpath(target, vim.fs.basename(source))
       end
     elseif basename(input) then
-      target = vim.fs.joinpath(dir, input)
+      target = vim.fs.joinpath(action == "rename" and vim.fs.dirname(source) or dir, input)
     end
     if not target then return fail("Invalid destination") end
     if target == source then return end
@@ -140,6 +149,7 @@ local function run(buf, action)
 end
 
 function M.attach(buf)
+  require("local_plugins.dir_manager.tree").attach(buf)
   local undo = {}
   for key, action in pairs({
     r = "rename", m = "move", d = "delete", c = "create_file", C = "create_directory",
