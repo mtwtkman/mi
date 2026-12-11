@@ -139,9 +139,8 @@ if command -v "podman" &> /dev/null; then
 fi
 
 # SSH
-# Use the shared host agent; never start an agent from .bashrc.
-# Do not override forwarded agent sockets inside Distrobox.
-if [[ "$(uname -s)" == Linux && -z "${CONTAINER_ID:-}" && -n "${XDG_RUNTIME_DIR:-}" ]]; then
+# Use the shared agent only when no agent is configured.
+if [[ -z "${SSH_AUTH_SOCK:-}" && -n "${XDG_RUNTIME_DIR:-}" && -S "${XDG_RUNTIME_DIR}/ssh-agent.sock" ]]; then
   export SSH_AUTH_SOCK="${XDG_RUNTIME_DIR}/ssh-agent.sock"
 fi
 

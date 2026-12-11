@@ -80,6 +80,33 @@ test -L "$HOME/.config/git"
 test -L "$HOME/.bashrc"
 grep -Fq 'export SSH_AUTH_SOCK="${XDG_RUNTIME_DIR}/ssh-agent.sock"' "$HOME/.bashrc"
 ! grep -Eq 'eval.*ssh-agent' "$HOME/.bashrc"
+# Isolate the SSH configuration from unrelated interactive shell setup.
+ssh_config="$tmp/ssh-config.bash"
+sed -n '/^# SSH$/,/^# TMUX$/p' "$HOME/.bashrc" > "$ssh_config"
+mkdir -p "$tmp/ssh-runtime"
+(
+  unset SSH_AUTH_SOCK XDG_RUNTIME_DIR
+  source "$ssh_config"
+  test -z "${SSH_AUTH_SOCK:-}"
+  export XDG_RUNTIME_DIR="$tmp/ssh-runtime"
+  source "$ssh_config"
+  test -z "${SSH_AUTH_SOCK:-}"
+  touch "$XDG_RUNTIME_DIR/ssh-agent.sock"
+  source "$ssh_config"
+  test -z "${SSH_AUTH_SOCK:-}"
+  rm "$XDG_RUNTIME_DIR/ssh-agent.sock"
+  # Use a real agent with a private socket, never the host agent.
+  ssh-agent -a "$XDG_RUNTIME_DIR/ssh-agent.sock" -s > "$tmp/ssh-agent.env"
+  source "$tmp/ssh-agent.env"
+  trap 'ssh-agent -k >/dev/null' EXIT
+  unset SSH_AUTH_SOCK
+  source "$ssh_config"
+  test "$SSH_AUTH_SOCK" = "$XDG_RUNTIME_DIR/ssh-agent.sock"
+  export SSH_AUTH_SOCK="$tmp/forwarded.sock"
+  source "$ssh_config"
+  test "$SSH_AUTH_SOCK" = "$tmp/forwarded.sock"
+  export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/ssh-agent.sock"
+)
 test -f "$HOME/.config/systemd/user/ssh-agent.service"
 grep -Fq "ExecStart=/usr/bin/ssh-agent -D -a %t/ssh-agent.sock" "$HOME/.config/systemd/user/ssh-agent.service"
 test ! -e "$HOME/.config/nvim.mi.bk"

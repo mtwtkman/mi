@@ -14,12 +14,17 @@ systemctl --user daemon-reload
 systemctl --user enable --now ssh-agent.service
 ```
 
-Mi’s managed host `.bashrc` exports the stable socket automatically (and leaves forwarded sockets unchanged inside containers):
+Mi’s managed `.bashrc` exports the stable socket only when `SSH_AUTH_SOCK`
+is unset or empty, `XDG_RUNTIME_DIR` is nonempty, and the shared socket exists.
+Existing agent settings (including forwarded sockets) are preserved, even if
+stale. Open a new shell after starting the service, then load a key:
 
 ```bash
-export SSH_AUTH_SOCK="${XDG_RUNTIME_DIR}/ssh-agent.sock"
 ssh-add ~/.ssh/id_ed25519
 ```
+
+To explicitly select the shared agent instead of an existing setting, run
+`export SSH_AUTH_SOCK="${XDG_RUNTIME_DIR}/ssh-agent.sock"` in your shell.
 
 Avoid `eval "$(ssh-agent -s)"` in `.bashrc`: it spawns a new agent
 for each shell and changes the socket location.
