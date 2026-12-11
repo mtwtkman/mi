@@ -161,6 +161,7 @@ function M.attach(buf)
   end
   local previous = vim.b[buf].undo_ftplugin
   vim.b[buf].undo_ftplugin = (previous and previous .. " | " or "") .. table.concat(undo, " | ")
+  require("local_plugins.dir_manager.help").attach(buf)
 end
 
 return M
