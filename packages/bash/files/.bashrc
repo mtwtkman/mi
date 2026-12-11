@@ -43,18 +43,6 @@ alias ll="ls -alF"
 alias cdmi="cd ${MI_HOME}"
 
 ### TOOL ###
-# DISTROBOX
-if [[ ${CONTAINER_ID} ]]; then
-  distrobox_icon=" -  : \e[33m${CONTAINER_ID}\e[0m"
-else
-  distrobox_icon=""
-fi
-
-# DOCKER
-if command -v "docker" &> /dev/null; then
-  alias c="docker"
-fi
-
 # FZF
 if command -v "fzf" &> /dev/null; then
   export FZF_DEFAULT_COMMAND="rg --files --no-ignore --hidden --follow -g \"!{.git,node_modules}/*\" 2> /dev/null"
@@ -126,11 +114,6 @@ fi
 # GPG
 export GPG_TTY=$(tty)
 
-# MISE
-if command -v "mise" &> /dev/null; then
-  eval "$(mise activate bash)"
-fi
-
 # NVIM
 if command -v "nvim" &> /dev/null; then
   export EDITOR="nvim"
@@ -153,12 +136,6 @@ if command -v "podman" &> /dev/null; then
   source <(podman completion bash)
   alias podman="env -u DBUS_SESSION_BUS_ADDRESS podman"
   alias c="podman"
-fi
-
-# POI
-if command -v "poi" &> /dev/null; then
-  alias rm="poi toss"
-  export NVIM_TREE_TRASH_COMMAND="poi toss"
 fi
 
 # SSH
