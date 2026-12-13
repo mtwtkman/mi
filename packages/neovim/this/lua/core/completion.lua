@@ -13,8 +13,12 @@ function M.snippet_complete(findstart, base)
     local prefix = before_cursor()
     local token = prefix:match("[%w_]+$")
     if not token then return -3 end
-    return #prefix - #token
+    for trigger in pairs(available) do
+      if trigger:sub(1, #token) == token then return #prefix - #token end
+    end
+    return -3
   end
+  if base == "" then return {} end
   local items = {}
   for trigger, body in pairs(available or {}) do
     if trigger:sub(1, #base) == base then
@@ -79,12 +83,13 @@ function M.setup()
     end,
   })
 
-  -- Decide before insertion, so native autocomplete never starts for whitespace.
+  -- Allow keyword input and explicit member/path triggers, not delimiters.
   vim.api.nvim_create_autocmd("InsertCharPre", {
     group = group,
     callback = function()
-      vim.opt_local.autocomplete = vim.bo.buftype ~= "prompt"
-        and vim.v.char:match("%S") ~= nil
+      local char = vim.v.char
+      local trigger = vim.fn.match(char, [[^\k$]]) == 0 or char == "." or char == "/"
+      vim.opt_local.autocomplete = vim.bo.buftype ~= "prompt" and trigger
     end,
   })
 
