@@ -20,7 +20,7 @@ vim.diagnostic.config({
 
 local on_attach = function(client, bufnr)
   if client:supports_method("textDocument/completion", bufnr) then
-    vim.bo[bufnr].omnifunc = "v:lua.vim.lsp.omnifunc"
+    vim.bo[bufnr].omnifunc = "v:lua.require'core.completion'.lsp_complete"
     vim.lsp.completion.enable(true, client.id, bufnr, { autotrigger = false })
   end
 

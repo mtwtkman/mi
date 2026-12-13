@@ -6,6 +6,23 @@ local function before_cursor()
   return vim.api.nvim_get_current_line():sub(1, col)
 end
 
+local function has_context()
+  local prefix = before_cursor()
+  return vim.fn.match(prefix, [[\k$]]) >= 0
+    or prefix:sub(-1) == "." or prefix:sub(-1) == "/"
+end
+
+function M.lsp_complete(findstart, base)
+  if findstart == 1 and not has_context() then return -3 end
+  return vim.lsp.omnifunc(findstart, base)
+end
+
+function M.down_key()
+  if vim.fn.pumvisible() == 1 then return "<C-n>" end
+  if vim.bo.buftype ~= "prompt" and has_context() then return "<C-n>" end
+  return "<Down>"
+end
+
 function M.snippet_complete(findstart, base)
   local available = snippets.get(vim.bo.filetype)
   if findstart == 1 then
@@ -13,10 +30,7 @@ function M.snippet_complete(findstart, base)
     local prefix = before_cursor()
     local token = prefix:match("[%w_]+$")
     if not token then return -3 end
-    for trigger in pairs(available) do
-      if trigger:sub(1, #token) == token then return #prefix - #token end
-    end
-    return -3
+    return #prefix - #token
   end
   if base == "" then return {} end
   local items = {}
@@ -65,7 +79,7 @@ function M.setup()
   vim.api.nvim_create_user_command("ReloadSnippets", snippets.reload, { desc = "Clear snippet cache" })
   vim.o.autocomplete = true
   vim.o.pumborder = "single"
-  vim.o.completeopt = "menu,menuone,noselect,popup"
+  vim.o.completeopt = "menu,menuone,noselect,noinsert,popup"
   vim.o.completefunc = "v:lua.require'core.completion'.snippet_complete"
   vim.o.complete = "o,F,.,w,b,Fv:lua.require'core.completion'.path_complete"
 
@@ -83,16 +97,6 @@ function M.setup()
     end,
   })
 
-  -- Allow keyword input and explicit member/path triggers, not delimiters.
-  vim.api.nvim_create_autocmd("InsertCharPre", {
-    group = group,
-    callback = function()
-      local char = vim.v.char
-      local trigger = vim.fn.match(char, [[^\k$]]) == 0 or char == "." or char == "/"
-      vim.opt_local.autocomplete = vim.bo.buftype ~= "prompt" and trigger
-    end,
-  })
-
   local function tab(direction)
     local cancel = vim.fn.pumvisible() == 1 and "<C-e>" or ""
     if vim.snippet.active({ direction = direction }) then
@@ -104,9 +108,7 @@ function M.setup()
   end
   vim.keymap.set({ "i", "s" }, "<Tab>", function() return tab(1) end, { expr = true })
   vim.keymap.set({ "i", "s" }, "<S-Tab>", function() return tab(-1) end, { expr = true })
-  vim.keymap.set("i", "<Down>", function()
-    return vim.fn.pumvisible() == 1 and "<C-n>" or "<Down>"
-  end, { expr = true })
+  vim.keymap.set("i", "<Down>", M.down_key, { expr = true })
   vim.keymap.set("i", "<Up>", function()
     return vim.fn.pumvisible() == 1 and "<C-p>" or "<Up>"
   end, { expr = true })
