@@ -79,6 +79,15 @@ function M.setup()
     end,
   })
 
+  -- Decide before insertion, so native autocomplete never starts for whitespace.
+  vim.api.nvim_create_autocmd("InsertCharPre", {
+    group = group,
+    callback = function()
+      vim.opt_local.autocomplete = vim.bo.buftype ~= "prompt"
+        and vim.v.char:match("%S") ~= nil
+    end,
+  })
+
   local function tab(direction)
     local cancel = vim.fn.pumvisible() == 1 and "<C-e>" or ""
     if vim.snippet.active({ direction = direction }) then
