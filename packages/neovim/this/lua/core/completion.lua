@@ -11,7 +11,9 @@ function M.snippet_complete(findstart, base)
   if findstart == 1 then
     if not available then return -3 end
     local prefix = before_cursor()
-    return #prefix - #(prefix:match("[%w_]*$") or "")
+    local token = prefix:match("[%w_]+$")
+    if not token then return -3 end
+    return #prefix - #token
   end
   local items = {}
   for trigger, body in pairs(available or {}) do
@@ -78,25 +80,28 @@ function M.setup()
   })
 
   local function tab(direction)
-    if vim.fn.pumvisible() == 1 then
-      return direction == 1 and "<C-n>" or "<C-p>"
-    end
+    local cancel = vim.fn.pumvisible() == 1 and "<C-e>" or ""
     if vim.snippet.active({ direction = direction }) then
-      return direction == 1
+      return cancel .. (direction == 1
         and "<Cmd>lua vim.snippet.jump(1)<CR>"
-        or "<Cmd>lua vim.snippet.jump(-1)<CR>"
+        or "<Cmd>lua vim.snippet.jump(-1)<CR>")
     end
-    if direction == 1 and before_cursor():match("%S$") then return "<C-n>" end
-    return direction == 1 and "<Tab>" or "<S-Tab>"
+    return cancel .. (direction == 1 and "<Tab>" or "<S-Tab>")
   end
   vim.keymap.set({ "i", "s" }, "<Tab>", function() return tab(1) end, { expr = true })
   vim.keymap.set({ "i", "s" }, "<S-Tab>", function() return tab(-1) end, { expr = true })
+  vim.keymap.set("i", "<Down>", function()
+    return vim.fn.pumvisible() == 1 and "<C-n>" or "<Down>"
+  end, { expr = true })
+  vim.keymap.set("i", "<Up>", function()
+    return vim.fn.pumvisible() == 1 and "<C-p>" or "<Up>"
+  end, { expr = true })
   vim.keymap.set("i", "<C-o>", function()
     return vim.fn.pumvisible() == 1 and "<C-e><C-n>" or "<C-n>"
   end, { expr = true })
   vim.keymap.set("i", "<CR>", function()
     if vim.fn.pumvisible() == 0 then return "<CR>" end
-    return vim.fn.complete_info({ "selected" }).selected == -1 and "<C-n><C-y>" or "<C-y>"
+    return vim.fn.complete_info({ "selected" }).selected == -1 and "<C-e><CR>" or "<C-y>"
   end, { expr = true })
 end
 
