@@ -11,7 +11,7 @@ local function write(ft, content)
 end
 local function run()
   write("ruby", vim.json.encode({ dbg = "require 'debug';binding.break\\n$0" }))
-  write("python", vim.json.encode({ pdb = "import pdb;pdb.set_trace();\\n$0" }))
+  write("python", vim.json.encode({ somethingDo = "example", pdb = "import pdb;pdb.set_trace();\\n$0" }))
   local completion = require("core.completion")
   vim.cmd("enew")
   vim.bo.filetype = "ruby"
@@ -24,6 +24,11 @@ local function run()
   vim.bo.filetype = "python"
   items = completion.snippet_complete(0, "pd")
   assert(#items == 1 and items[1].word == "pdb")
+  items = completion.snippet_complete(0, "somd")
+  assert(#items == 1 and items[1].word == "somethingDo")
+  assert(items[1].user_data.mi_snippet == "example")
+  assert(#completion.snippet_complete(0, "dos") == 0)
+  assert(vim.tbl_contains(vim.opt.completeopt:get(), "fuzzy"))
   vim.bo.filetype = "text"
   assert(#completion.snippet_complete(0, "") == 0)
   assert(completion.snippet_complete(1, "") == -3)

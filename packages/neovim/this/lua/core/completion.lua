@@ -34,16 +34,14 @@ function M.snippet_complete(findstart, base)
   end
   if base == "" then return {} end
   local items = {}
-  for trigger, body in pairs(available or {}) do
-    if trigger:sub(1, #base) == base then
-      items[#items + 1] = {
-        word = trigger, kind = "S", menu = "[Snippet]", info = body,
-        user_data = { mi_snippet = body },
-        dup = 1,
-      }
-    end
+  for _, trigger in ipairs(vim.fn.matchfuzzy(vim.tbl_keys(available or {}), base)) do
+    local body = available[trigger]
+    items[#items + 1] = {
+      word = trigger, kind = "S", menu = "[Snippet]", info = body,
+      user_data = { mi_snippet = body },
+      dup = 1,
+    }
   end
-  table.sort(items, function(a, b) return a.word < b.word end)
   return items
 end
 
@@ -79,7 +77,7 @@ function M.setup()
   vim.api.nvim_create_user_command("ReloadSnippets", snippets.reload, { desc = "Clear snippet cache" })
   vim.o.autocomplete = true
   vim.o.pumborder = "single"
-  vim.o.completeopt = "menu,menuone,noselect,noinsert,popup"
+  vim.o.completeopt = "menu,menuone,noselect,noinsert,popup,fuzzy"
   vim.o.completefunc = "v:lua.require'core.completion'.snippet_complete"
   vim.o.complete = "o,F,.,w,b,Fv:lua.require'core.completion'.path_complete"
 
