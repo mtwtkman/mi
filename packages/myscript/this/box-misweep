@@ -6,8 +6,14 @@ fail() {
   exit 1
 }
 
+force=()
+if [[ "${1:-}" == -f || "${1:-}" == --force ]]; then
+  force=("$1")
+  shift
+fi
+
 [[ $# -eq 1 && "$1" =~ ^[a-zA-Z0-9_-]+(,[a-zA-Z0-9_-]+)*$ ]] ||
-  fail 'usage: box-misweep <package1,package2,...>'
+  fail 'usage: box-misweep [-f|--force] <all|package1,package2,...>'
 
 # Locate the nearest Boxkit project, as enter-box and box-midep do.
 root="$(pwd -P)"
@@ -48,4 +54,9 @@ destination="$(readlink -m -- "$root/$home")" ||
 [[ -d "$destination" ]] || fail "container HOME directory not found: $destination"
 command -v mi >/dev/null 2>&1 || fail 'mi command not found in PATH'
 
-MI_PACKAGES="${1//,/ }" HOME="$destination" exec mi sweep
+if [[ "$1" == all ]]; then
+  unset MI_PACKAGES
+else
+  export MI_PACKAGES="${1//,/ }"
+fi
+HOME="$destination" exec mi sweep "${force[@]}"
