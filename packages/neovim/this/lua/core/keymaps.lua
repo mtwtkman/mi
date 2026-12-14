@@ -2,6 +2,9 @@ local terminal = require("core.terminal")
 local neogit = require("neogit")
 local finder = require("local_plugins.finder")
 
+-- Explicitly handle Ctrl+] regardless of the terminal keyboard protocol.
+vim.keymap.set({ "i", "x", "s" }, "<C-]>", "<Esc>", { silent = true, desc = "Return to Normal mode" })
+
 vim.keymap.set("n", "<ESC><ESC>", ":<C-u>nohlsearch<CR>", { silent = true })
 vim.keymap.set("n", "<leader>cf", ":CopyCurrentFileRelativePath<CR>", { silent = true })
 vim.keymap.set("n", "<leader>cd", ":CopyCurrentFileRelativePath!<CR>", { silent = true })
