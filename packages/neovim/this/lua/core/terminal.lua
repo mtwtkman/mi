@@ -30,6 +30,7 @@ end
 function M.set_terminal_keymaps()
   local opts = { buf = 0, silent = true }
   vim.keymap.set("t", "<ESC>", [[<C-\><C-n>]], opts)
+  vim.keymap.set("t", "<C-[>", [[<C-\><C-n>]], opts)
   vim.keymap.set("t", "<C-w>", [[<C-\><C-n><C-w>]], opts)
   vim.keymap.set("t", "<C-\\>", M.toggle, opts)
 end
