@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $# -ne 1 || ! "$1" =~ ^[a-zA-Z0-9_-]+(,[a-zA-Z0-9_-]+)*$ || "$1" == all ]]; then
+  printf 'usage: box-mireplace <package1,package2,...>\n' >&2
+  exit 1
+fi
+
+box-midep "$1"
+exec box-misweep -f "$1"
