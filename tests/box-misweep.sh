@@ -55,6 +55,20 @@ grep -Fxq "HOME=$tmp/project/.boxkit/custom-home" "$MI_BOX_MISWEEP_LOG"
 grep -Fxq 'MI_PACKAGES=neovim git' "$MI_BOX_MISWEEP_LOG"
 grep -Fxq 'COMMAND=sweep' "$MI_BOX_MISWEEP_LOG"
 
+# All packages ignores an inherited selection; force is forwarded.
+(
+  cd "$tmp/project"
+  MI_PACKAGES=git bash "$script" -f all
+)
+grep -Fxq 'MI_PACKAGES=' "$MI_BOX_MISWEEP_LOG"
+grep -Fxq 'COMMAND=sweep -f' "$MI_BOX_MISWEEP_LOG"
+(
+  cd "$tmp/project"
+  bash "$script" --force neovim,git
+)
+grep -Fxq 'MI_PACKAGES=neovim git' "$MI_BOX_MISWEEP_LOG"
+grep -Fxq 'COMMAND=sweep --force' "$MI_BOX_MISWEEP_LOG"
+
 # Discover boxkit.ini from arbitrarily nested subdirectories.
 mkdir -p "$tmp/project/src/nested/deeper"
 (
