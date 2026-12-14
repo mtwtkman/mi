@@ -8,7 +8,18 @@ assert(vim.o.background == "dark")
 assert(vim.api.nvim_get_hl(0, { name = "Normal", link = false }).bg == 0x000000)
 assert(vim.api.nvim_get_hl(0, { name = "Normal", link = false }).fg == 0xffffff)
 assert(vim.o.completeopt:find("noselect", 1, true))
-require("core.terminal")
+local terminal = require("core.terminal")
+-- Exercise the same buffer-local mappings installed by TermOpen.
+local terminal_test_buf = vim.api.nvim_create_buf(false, true)
+vim.api.nvim_buf_call(terminal_test_buf, function()
+  terminal.set_terminal_keymaps()
+  for _, key in ipairs({ "<Esc>", "<C-[>" }) do
+    local map = vim.fn.maparg(key, "t", false, true)
+    assert(map.buffer == 1, "Missing buffer-local terminal mapping: " .. key)
+    assert(map.rhs:lower() == [[<c-\><c-n>]], "Incorrect terminal escape mapping: " .. key)
+  end
+end)
+vim.api.nvim_buf_delete(terminal_test_buf, { force = true })
 require("core.autocmds")
 require("core.commands")
 for _, name in ipairs({
