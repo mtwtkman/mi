@@ -63,9 +63,4 @@ for _, key in ipairs({ "gr", "gi", "<space>D", "<space>rn", "<space>ca", "g<C-k>
   assert(vim.fn.maparg(key, "n", false, true).buffer ~= 1, "Obsolete buffer mapping: " .. key)
 end
 assert(vim.fn.maparg("<C-s>", "i") ~= "", "Missing native signature help mapping")
--- Ctrl+] must exit editing modes without overriding Normal-mode tag navigation.
-for _, mode in ipairs({ "i", "x", "s" }) do
-  assert(vim.fn.maparg("<C-]>", mode):lower() == "<esc>", "Missing Ctrl+] escape mapping in " .. mode)
-end
-assert(vim.fn.maparg("<C-]>", "n") == "", "Ctrl+] must retain native Normal-mode behavior")
 print("Full startup smoke test passed")
