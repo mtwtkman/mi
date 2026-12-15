@@ -35,3 +35,15 @@ vim.keymap.set("n", "<C-w>h", function() require("local_plugins.window_wrap").wr
 vim.keymap.set("n", "<C-w>j", function() require("local_plugins.window_wrap").wrap_wincmd("j") end, { silent = true })
 vim.keymap.set("n", "<C-w>k", function() require("local_plugins.window_wrap").wrap_wincmd("k") end, { silent = true })
 vim.keymap.set("n", "<C-w>l", function() require("local_plugins.window_wrap").wrap_wincmd("l") end, { silent = true })
+
+-- Indentation-based objects are loaded only when invoked.
+for _, key in ipairs({ "ii", "ai" }) do
+  vim.keymap.set({ "x", "o" }, key, function()
+    require("local_plugins.indent_scope").select(key == "ai")
+  end, { silent = true, desc = key == "ii" and "Inner indent scope" or "Around indent scope" })
+end
+for _, key in ipairs({ "[i", "]i" }) do
+  vim.keymap.set({ "n", "x" }, key, function()
+    require("local_plugins.indent_scope").move(key == "[i")
+  end, { silent = true, desc = key == "[i" and "Indent scope start" or "Indent scope end" })
+end
