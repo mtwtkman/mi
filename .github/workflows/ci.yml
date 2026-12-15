@@ -28,7 +28,7 @@ jobs:
           set -euo pipefail
           while IFS= read -r -d '' file; do
             bash -n "$file"
-          done < <(git ls-files -z -- '*.sh' 'mi' 'setup' 'packages/*/location' 'packages/myscript/this/box-midep' 'packages/myscript/this/box-misweep' 'packages/myscript/this/box-mireplace')
+          done < <(git ls-files -z -- '*.sh' 'mi' 'setup' 'packages/*/location' 'packages/myscript/this/box-midep' 'packages/myscript/this/box-misweep' 'packages/myscript/this/box-mireplace' 'packages/myscript/this/ts-install')
 
       - name: Run deployment regression tests
         shell: bash
@@ -46,3 +46,7 @@ jobs:
           bash tests/box-mireplace.sh
           bash tests/help.sh
           bash tests/backup-conflict.sh
+
+      - name: Run Tree-sitter installer regression tests
+        shell: bash
+        run: bash tests/ts-install.sh
