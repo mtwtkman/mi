@@ -59,9 +59,8 @@ require("lsp.config").make_default().on_attach({
 for _, key in ipairs({ "grr", "gri", "grn", "gra", "grt", "gx" }) do
   assert(vim.fn.maparg(key, "n") ~= "", "Missing native mapping: " .. key)
 end
-for _, key in ipairs({ "gr", "gi", "<space>D", "<space>rn", "g<C-k>" }) do
+for _, key in ipairs({ "gr", "gi", "<space>D", "<space>rn", "<space>ca", "g<C-k>" }) do
   assert(vim.fn.maparg(key, "n", false, true).buffer ~= 1, "Obsolete buffer mapping: " .. key)
 end
-assert(vim.fn.maparg("<space>ca", "n", false, true).buffer == 1, "Missing buffer-local code action mapping")
 assert(vim.fn.maparg("<C-s>", "i") ~= "", "Missing native signature help mapping")
 print("Full startup smoke test passed")
