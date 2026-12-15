@@ -35,3 +35,19 @@ vim.keymap.set("n", "<C-w>h", function() require("local_plugins.window_wrap").wr
 vim.keymap.set("n", "<C-w>j", function() require("local_plugins.window_wrap").wrap_wincmd("j") end, { silent = true })
 vim.keymap.set("n", "<C-w>k", function() require("local_plugins.window_wrap").wrap_wincmd("k") end, { silent = true })
 vim.keymap.set("n", "<C-w>l", function() require("local_plugins.window_wrap").wrap_wincmd("l") end, { silent = true })
+
+-- Keep native text objects (iw, ip, ib, etc.) intact. No parser is started here.
+for key, capture in pairs({
+  af = "@function.outer", ["if"] = "@function.inner",
+  ac = "@class.outer", ic = "@class.inner",
+  aa = "@parameter.outer", ia = "@parameter.inner",
+  al = "@loop.outer", il = "@loop.inner",
+}) do
+  vim.keymap.set({ "x", "o" }, key, function()
+    local ok, err = pcall(require("nvim-treesitter-textobjects.select").select_textobject,
+      capture, "textobjects")
+    if not ok then
+      vim.notify("Tree-sitter text object: " .. tostring(err), vim.log.levels.WARN)
+    end
+  end, { silent = true, desc = "Tree-sitter " .. capture })
+end

@@ -1,8 +1,8 @@
 #!/bin/bash
 
-DB_FILE="${TS_INSTALL_DB_FILE:-$HOME/.local/state/treesitter-installed.txt}"
-DEST_DIR="${TS_INSTALL_PARSER_DIR:-$HOME/.local/share/nvim/site/parser}"
-QUERY_DIR="${TS_INSTALL_QUERY_DIR:-$HOME/.local/share/nvim/site/queries}"
+DB_FILE="${TS_INSTALL_DB_FILE:-${XDG_STATE_HOME:-$HOME/.local/state}/treesitter-installed.txt}"
+DEST_DIR="${TS_INSTALL_PARSER_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/nvim/site/parser}"
+QUERY_DIR="${TS_INSTALL_QUERY_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/nvim/site/queries}"
 CMD_NAME=$(basename "$0")
 
 mkdir -p "$(dirname "$DB_FILE")"
@@ -107,6 +107,19 @@ function build_parser()
     return 1
   fi
 
+  # Validate the staged library against the installed Neovim before changing files.
+  # The installer can also be run on a build host without Neovim.
+  if command -v nvim >/dev/null 2>&1; then
+    if ! TS_INSTALL_CHECK_LANG="$lang" TS_INSTALL_CHECK_PATH="$built_parser" \
+      nvim --headless -u NONE -i NONE \
+        -c 'lua local ok, loaded = pcall(vim.treesitter.language.add, vim.env.TS_INSTALL_CHECK_LANG, { path = vim.env.TS_INSTALL_CHECK_PATH }); if not ok or not loaded then io.stderr:write(tostring(loaded) .. "\\n"); vim.cmd("cquit") end' \
+        -c 'qa!'; then
+      echo "$log_prefix Error: Parser is incompatible with the installed Neovim"
+      rm -rf "$tmp_dir"
+      return 1
+    fi
+  fi
+
   # Install only queries belonging to the selected grammar.
   local grammar_root=$(dirname "$src_dir")
   local repo_query_dir="$grammar_root/queries"
@@ -131,10 +144,14 @@ function build_parser()
     fi
     echo "$log_prefix Queries synced to $target_lang_query"
   else
-    echo "$log_prefix Warning: No queries found for the selected grammar"
+    echo "$log_prefix No grammar queries found (Neovim or a text-object plugin may provide them)"
   fi
 
-  mv "$built_parser" "$DEST_DIR/$lang.so"
+  if ! mv "$built_parser" "$DEST_DIR/$lang.so"; then
+    echo "$log_prefix Error: Failed to install parser"
+    rm -rf "$tmp_dir"
+    return 1
+  fi
   echo "$log_prefix Successfully processed"
   update_db_status "$lang" "$url" "y"
   if [ "$requested_lang" != "$lang" ]; then

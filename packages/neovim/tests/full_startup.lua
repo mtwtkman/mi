@@ -37,6 +37,7 @@ dofile("packages/neovim/tests/ftplugins.lua")
 local declared = {
   ["gitsigns.nvim"] = true, ["diffview-plus.nvim"] = true,
   ["neogit"] = true, ["gitlinker.nvim"] = true, ["haskell-tools.nvim"] = true,
+  ["nvim-treesitter-textobjects"] = true,
 }
 for _, plugin in ipairs(vim.pack.get(nil, { info = false })) do
   if declared[plugin.spec.name] then
@@ -63,4 +64,5 @@ for _, key in ipairs({ "gr", "gi", "<space>D", "<space>rn", "<space>ca", "g<C-k>
   assert(vim.fn.maparg(key, "n", false, true).buffer ~= 1, "Obsolete buffer mapping: " .. key)
 end
 assert(vim.fn.maparg("<C-s>", "i") ~= "", "Missing native signature help mapping")
+dofile("packages/neovim/tests/textobjects.lua")
 print("Full startup smoke test passed")

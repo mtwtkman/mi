@@ -20,6 +20,7 @@ vim.pack.add({
   github("NeogitOrg/neogit"),
   github("linrongbin16/gitlinker.nvim"),
   github("mrcjkb/haskell-tools.nvim", vim.version.range("^11")),
+  github("nvim-treesitter/nvim-treesitter-textobjects", "main"),
 })
 
 require("gitsigns").setup({
@@ -75,4 +76,9 @@ require("neogit").setup({
   integrations = {
     diffview = true,
   },
+})
+
+-- Parsing is requested by text objects, not by a highlighter.
+require("nvim-treesitter-textobjects").setup({
+  select = { lookahead = false, lookbehind = false },
 })

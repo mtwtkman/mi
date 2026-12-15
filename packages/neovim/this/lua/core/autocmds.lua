@@ -27,3 +27,14 @@ vim.api.nvim_create_autocmd("QuickFixCmdPost", {
   pattern = { "grep", "vimgrep" },
   command = "cwindow",
 })
+
+-- Some built-in filetype plugins enable Tree-sitter highlighting themselves.
+-- Retain parser access for text objects, but keep mi's existing syntax scheme.
+vim.api.nvim_create_autocmd("FileType", {
+  group = vim.api.nvim_create_augroup("MiTreesitterNoHighlight", { clear = true }),
+  callback = function(event)
+    if vim.treesitter.highlighter.active[event.buf] then
+      vim.treesitter.stop(event.buf)
+    end
+  end,
+})
