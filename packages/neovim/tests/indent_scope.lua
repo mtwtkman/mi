@@ -1,7 +1,7 @@
 -- Run independently of external plugins. Exercise the same functions and
 -- mappings as the real startup (stub only unrelated keymap dependencies).
 for _, name in ipairs({ "neogit", "local_plugins.finder" }) do
-  package.loaded[name] = {}
+  package.loaded[name] = { open = function() end }
 end
 require("core.keymaps")
 assert(package.loaded["local_plugins.indent_scope"] == nil, "Indent scope must be lazy")
