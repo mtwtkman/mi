@@ -1,12 +1,50 @@
+local function is_loclist()
+  return vim.fn.getwininfo(vim.api.nvim_get_current_win())[1].loclist == 1
+end
+
+local function get_entries()
+  if is_loclist() then return vim.fn.getloclist(0) end
+  return vim.fn.getqflist()
+end
+
+local function close_list()
+  vim.cmd(is_loclist() and "lclose" or "cclose")
+end
+
 local function open_qf_entry(cmd)
   local idx = vim.fn.line(".")
-  local entry = vim.fn.getqflist()[idx]
+  local entry = get_entries()[idx]
   if not entry or entry.valid ~= 1 then return end
 
-  vim.cmd("cclose")
-  if cmd then vim.cmd(cmd) end
-  vim.cmd(idx .. "cc")
+  local loclist = is_loclist()
+  if loclist then
+    if not cmd then
+      vim.cmd(idx .. "ll")
+      vim.cmd("lclose")
+    else
+      local owner = vim.fn.getloclist(0, { filewinid = 0 }).filewinid
+      if owner == 0 or not vim.api.nvim_win_is_valid(owner) then return end
+      local list = vim.fn.getloclist(0, { items = 0, title = 0, context = 0, idx = 0 })
+      vim.cmd("lclose")
+      vim.api.nvim_set_current_win(owner)
+      vim.cmd(cmd)
+      -- A split normally inherits the location list; restore it if needed.
+      if #vim.fn.getloclist(0) == 0 then
+        vim.fn.setloclist(0, {}, " ", list)
+      end
+      vim.cmd(idx .. "ll")
+    end
+  else
+    vim.cmd("cclose")
+    if cmd then vim.cmd(cmd) end
+    vim.cmd(idx .. "cc")
+  end
   vim.cmd("normal! zz")
+end
+
+local function move_entry(direction)
+  local prefix = is_loclist() and "l" or "c"
+  vim.cmd(vim.v.count1 .. prefix .. direction)
 end
 
 local group = vim.api.nvim_create_augroup("MiQuickfix" .. vim.api.nvim_get_current_buf(), { clear = true })
@@ -15,7 +53,7 @@ vim.api.nvim_create_autocmd("CursorMoved", {
   group = group,
   buffer = 0,
   callback = function()
-    local qf_list = vim.fn.getqflist()
+    local qf_list = get_entries()
     if #qf_list <= 1 then return end
 
     local entry = qf_list[vim.fn.line(".")]
@@ -40,7 +78,9 @@ vim.api.nvim_create_autocmd("CursorMoved", {
 
 vim.wo.wrap = false
 local opts = { buffer = true, silent = true }
-vim.keymap.set("n", "q", "<cmd>cclose<CR>", opts)
+vim.keymap.set("n", "q", close_list, opts)
+vim.keymap.set("n", "]q", function() move_entry("next") end, opts)
+vim.keymap.set("n", "[q", function() move_entry("previous") end, opts)
 vim.keymap.set("n", "<CR>", function() open_qf_entry() end, opts)
 vim.keymap.set("n", "o", function() open_qf_entry() end, opts)
 vim.keymap.set("n", "s", function() open_qf_entry("split") end, opts)
