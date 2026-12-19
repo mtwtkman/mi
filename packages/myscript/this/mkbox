@@ -77,5 +77,5 @@ case $cmd in
   *) usage;;
 esac
 
-[[ ${fetch_repo} == 1 ]] && rm -rf -i ${d}
+[[ ${fetch_repo} == 1 ]] && rm -rf ${d}
 [[ ${failure} == 1 ]] && exit 1
