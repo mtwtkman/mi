@@ -55,7 +55,6 @@ __mkbox_run_load()
 {
   includes=${1}
   root=${d}/include
-  [[ ! -f "./box_setup.sh" ]] && echo "Abort: box_setup.sh not found in this current location" && exit 1
   for i in ${includes//,/ }; do
     src=${root}/${i}
     if [[ ! -f "${src}" ]]; then
