@@ -1,7 +1,7 @@
 {
   "plugins": {
     "diffview-plus.nvim": {
-      "rev": "b06663f47c29cd1d9b4d7cd6672381235e7b3758",
+      "rev": "1b6da475fb7dc37f3182b2f9491de0d2c49dcfc1",
       "src": "https://github.com/dlyongemallo/diffview-plus.nvim"
     },
     "gitlinker.nvim": {
