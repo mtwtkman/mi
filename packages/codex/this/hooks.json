@@ -1,0 +1,38 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I ~/.codex/mako/notify.py",
+            "timeout": 4
+          }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I ~/.codex/mako/notify.py",
+            "timeout": 4
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I ~/.codex/mako/notify.py",
+            "timeout": 4
+          }
+        ],
+        "matcher": "^(functions\\.)?request_user_input(_async)?$"
+      }
+    ]
+  }
+}
