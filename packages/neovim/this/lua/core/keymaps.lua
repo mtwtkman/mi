@@ -36,6 +36,26 @@ vim.keymap.set("n", "<C-w>j", function() require("local_plugins.window_wrap").wr
 vim.keymap.set("n", "<C-w>k", function() require("local_plugins.window_wrap").wrap_wincmd("k") end, { silent = true })
 vim.keymap.set("n", "<C-w>l", function() require("local_plugins.window_wrap").wrap_wincmd("l") end, { silent = true })
 
+local function move_window(dir)
+  local src = vim.fn.winnr()
+  local dst = vim.fn.winnr(dir)
+
+  if src ~= dst then
+    vim.fn.win_splitmove(src, dst, {
+      vertical = dir == "h" or dir == "l",
+      rightbelow = dir == "j" or dir == "l",
+    })
+  else
+    vim.cmd("wincmd " .. dir:upper())
+  end
+end
+
+for _, dir in ipairs({ "h", "j", "k", "l" }) do
+  vim.keymap.set("n", "<C-w>" .. dir:upper(), function()
+    move_window(dir)
+  end, { silent = true, desc = "Move window " .. dir })
+end
+
 -- Indentation-based objects are loaded only when invoked.
 for _, key in ipairs({ "ii", "ai" }) do
   vim.keymap.set({ "x", "o" }, key, function()
