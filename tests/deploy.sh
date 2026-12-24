@@ -68,6 +68,16 @@ export XDG_CONFIG_HOME="$HOME/xdg-config"
 bash "$repo/modules/deploy.sh" pi
 test -L "$HOME/.pi/agent/settings.json"
 
+# Codex must deploy into a fresh HOME without replacing its state directory.
+bash "$repo/modules/deploy.sh" codex
+test -d "$HOME/.codex"
+test ! -L "$HOME/.codex"
+test -L "$HOME/.codex/hooks.json"
+test -L "$HOME/.codex/mako/notify.py"
+printf 'local config\n' > "$HOME/.codex/config.toml"
+bash "$repo/modules/deploy.sh" codex
+grep -qx 'local config' "$HOME/.codex/config.toml"
+
 # Full deploy should be confined to the temporary HOME and repeatable.
 export XDG_CONFIG_HOME="$HOME/.config"
 export DISTRO=ubuntu
