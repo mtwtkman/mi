@@ -49,6 +49,12 @@ elif [ -d "files" ]; then
     src="$(cd -- "$(dirname -- "$f")" && pwd)/$(basename -- "$f")"
     create_link "$src" "$dest/$(basename -- "$src")"
   done < <(find ./files -maxdepth 1 -mindepth 1 -print0)
+elif [[ "$target" == codex && -d this ]]; then
+  # Codex owns its home directory; deploy only managed files.
+  while IFS= read -r -d '' f; do
+    relative="${f#./this/}"
+    create_link "$payload/this/$relative" "$dest/$relative"
+  done < <(find ./this -type f -print0)
 elif [ -d "this" ]; then
   create_link "$(pwd)/this" "$dest"
 else

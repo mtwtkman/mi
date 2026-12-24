@@ -56,6 +56,11 @@ for package in "${packages[@]}"; do
     while IFS= read -r -d '' source; do
       collect "$destination/${source##*/}.mi.bk"
     done < <(find "$package_dir/files" -mindepth 1 -maxdepth 1 -print0)
+  elif [[ "$package" == codex && -d "$package_dir/this" ]]; then
+    while IFS= read -r -d '' source; do
+      relative="${source#"$package_dir/this/"}"
+      collect "$destination/$relative.mi.bk"
+    done < <(find "$package_dir/this" -type f -print0)
   elif [[ -d "$package_dir/this" ]]; then
     collect "${destination}.mi.bk"
   fi
