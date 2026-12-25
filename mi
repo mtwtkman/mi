@@ -40,7 +40,7 @@ Environment:
                     that use it; ignored on selected deploys, where it is
                     set to $HOME/.config.
   DISTRO            Override distribution detection (e.g. arch, ubuntu,
-                    debian, macos). Primarily useful for testing.
+                    debian, void, macos). Primarily useful for testing.
 
 Examples:
   mi deploy
@@ -373,6 +373,7 @@ fi
 cmd=""
 
 case "${distro}" in
+  *void*) cmd="${here}/distro/void.sh";;
   *arch*) cmd="${here}/distro/arch.sh";;
   *macos*) cmd="${here}/distro/macos.sh";;
   *debian*|*ubuntu*) cmd="${here}/distro/debian.sh";;

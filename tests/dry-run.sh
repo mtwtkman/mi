@@ -8,7 +8,7 @@ unset MI_PRESET MI_PROFILE MI_PACKAGES MI_DEPLOY_MODE
 mkdir -p "$tmp/bin"
 export PATH="$tmp/bin:$PATH"
 export MI_TEST_LOG="$tmp/calls"
-for command in sudo paru pacman brew curl git systemctl makepkg; do
+for command in sudo paru pacman brew curl git systemctl makepkg xbps-install xbps-remove; do
   cat > "$tmp/bin/$command" <<'MOCK'
 #!/bin/bash
 printf '%s\n' "$0 $*" >> "$MI_TEST_LOG"
@@ -40,6 +40,11 @@ grep -q '^apt packages (' "$tmp/plan"
 grep -q '^Homebrew packages (' "$tmp/plan"
 DISTRO=macos bash "$repo/mi" install --dry-run > "$tmp/plan"
 grep -q '^Homebrew packages (' "$tmp/plan"
+DISTRO=void bash "$repo/mi" install --dry-run --preset default > "$tmp/plan"
+grep -q '^XBPS packages (' "$tmp/plan"
+grep -qx '  seatd' "$tmp/plan"
+DISTRO=void bash "$repo/mi" localoverride init --preset potato
+[[ -f "$HOME/.config/mi/overrides/void.packages" ]]
 printf 'invalid\n' > "$HOME/.config/mi/overrides/arch.packages"
 if bash "$repo/mi" install --dry-run; then exit 1; fi
 if MI_PROFILE=container bash "$repo/mi" install --dry-run; then exit 1; fi

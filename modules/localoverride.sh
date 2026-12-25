@@ -24,6 +24,7 @@ else
 fi
 mi_validate_preset "$repo" "$preset" || exit 1
 case "$distro" in
+  *void*) manifests=(void.packages) ;;
   *arch*) manifests=(arch.packages) ;;
   *macos*) manifests=(macos.packages) ;;
   *debian*|*ubuntu*) manifests=(debian-apt.packages debian.packages) ;;
