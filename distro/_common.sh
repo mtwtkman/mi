@@ -3,6 +3,7 @@ here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 source "${here}/../modules/message.sh"
 source "${here}/../modules/select_packages.sh"
 source "${here}/../modules/boxkit.sh"
+source "${here}/../modules/viwm.sh"
 source "${here}/../modules/preset.sh"
 
 # Print a manifest-derived list without invoking any package manager.
@@ -19,6 +20,7 @@ mi_install_plan() {
   mi_select_packages "$here/.." profile || return 1
   printf 'Dry run: no changes will be made.\nPreset: %s\n' "${MI_PRESET:-default}"
   mi_install_packages --dry-run || return 1
+  if mi_viwm_enabled; then printf 'viwm: install latest GitHub release\n'; fi
   if [[ "${MI_PROFILE:-host}" != container ]] && mi_boxkit_enabled "$here/.."; then
     printf 'Boxkit: install/update checkout as needed\n'
   else
@@ -73,6 +75,7 @@ perform()
     install)
       if [[ "${2:-}" == --dry-run ]]; then mi_install_plan; return $?; fi
       install_basic_packages || return 1
+      if mi_viwm_enabled; then mi_viwm_install || return 1; fi
       if [[ "${MI_PROFILE:-host}" != container ]] && mi_boxkit_enabled "$here/.."; then
         mi_boxkit_install || return 1
       fi
@@ -92,6 +95,10 @@ perform()
           red "Boxkit update failed."
           failed=1
         fi
+      fi
+      if mi_viwm_enabled && ! mi_viwm_install; then
+        red "viwm update failed."
+        failed=1
       fi
       return "$failed"
       ;;
