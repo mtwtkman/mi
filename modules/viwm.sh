@@ -11,23 +11,22 @@ mi_viwm_enabled() {
 }
 
 mi_viwm_install() (
-  set -e
   local dest="$HOME/.local/bin/viwm" tmp metadata digest url
-  mkdir -p -- "$(dirname -- "$dest")"
-  tmp=$(mktemp -d "$(dirname -- "$dest")/.viwm.XXXXXXXX")
+  mkdir -p -- "$(dirname -- "$dest")" || return 1
+  tmp=$(mktemp -d "$(dirname -- "$dest")/.viwm.XXXXXXXX") || return 1
   trap 'rm -rf -- "$tmp"' EXIT
-  metadata=$(curl -fsSL https://api.github.com/repos/mtwtkman/viwm/releases/latest)
+  metadata=$(curl -fsSL https://api.github.com/repos/mtwtkman/viwm/releases/latest) || return 1
   # jaq is included in the Linux manifests.
-  url=$(printf '%s' "$metadata" | jaq -er '.assets[] | select(.name == "viwm-x86_64-linux-glibc") | .browser_download_url')
-  digest=$(printf '%s' "$metadata" | jaq -er '.assets[] | select(.name == "viwm-x86_64-linux-glibc") | .digest')
-  [[ "$url" == https://github.com/mtwtkman/viwm/releases/download/*/viwm-x86_64-linux-glibc ]]
-  [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+  url=$(printf '%s' "$metadata" | jaq -er '.assets[] | select(.name == "viwm-x86_64-linux-glibc") | .browser_download_url') || return 1
+  digest=$(printf '%s' "$metadata" | jaq -er '.assets[] | select(.name == "viwm-x86_64-linux-glibc") | .digest') || return 1
+  [[ "$url" == https://github.com/mtwtkman/viwm/releases/download/*/viwm-x86_64-linux-glibc ]] || return 1
+  [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]] || return 1
   if [[ -x "$dest" ]] && printf '%s  %s\n' "${digest#sha256:}" "$dest" | sha256sum -c --status; then
     return 0
   fi
-  curl -fsSL "$url" -o "$tmp/viwm"
-  printf '%s  %s\n' "${digest#sha256:}" "$tmp/viwm" | sha256sum -c -
-  chmod 755 "$tmp/viwm"
-  "$tmp/viwm" --version
+  curl -fsSL "$url" -o "$tmp/viwm" || return 1
+  printf '%s  %s\n' "${digest#sha256:}" "$tmp/viwm" | sha256sum -c - || return 1
+  chmod 755 "$tmp/viwm" || return 1
+  "$tmp/viwm" --version || return 1
   mv -fT -- "$tmp/viwm" "$dest"
 )
