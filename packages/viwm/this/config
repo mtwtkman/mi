@@ -1,0 +1,22 @@
+multi_monitor = true
+
+launcher = wofi --show drun
+
+font = Hack Nerd Font
+font_size = 16
+toolbar_height = 30
+
+insert_background = #202B43
+normal_background = #314533
+command_background = #4A3753
+insert_foreground = #EFF2F6
+normal_foreground = #EFF2F6
+command_foreground = #EFF2F6
+
+workspace_background = #161D2C
+workspace_foreground = #EFF2F6
+active_workspace_background = #507A52
+active_workspace_foreground = #EFF2F6
+
+float = firefox title='^Picture-in-Picture$' size=10ppt,10ppt position=90ppt,90ppt
+float = firefox title='Extension:.*Bitwarden.*'

@@ -4,10 +4,10 @@ fi
 
 if [ -z "$DISPLAY" ] && [ "$(tty)" = "/dev/tty1" ] && command -v dbus-run-session > /dev/null && command -v sway > /dev/null; then
   export XDG_SESSION_TYPE=wayland
-  export XDG_SESSION_DESKTOP=sway
-  export XDG_CURRENT_DESKTOP=sway
+  export XDG_SESSION_DESKTOP=viwm
+  export XDG_CURRENT_DESKTOP=viwm
   export GTK_THEME="Adwaita:dark"
-  exec dbus-run-session sway
+  exec dbus-run-session ~/.local/bin/viwm --native --ime /usr/bin/fcitx5
 fi
 
 if [ -f ~/.bashrc ]; then
