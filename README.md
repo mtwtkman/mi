@@ -115,3 +115,7 @@ to the selected payload. Existing backup behavior applies when switching.
 - [SSH agent](docs/ssh-agent.md)
 - [Boxkit integration](docs/boxkit.md)
 - [Arch Linux package management](docs/arch-linux.md)
+
+### Void Linux
+
+`mi install`, `mi update`, `mi purge` and `mi localoverride init` support Void Linux (`DISTRO=void`) through XBPS. Both host presets have a `void.packages` manifest. The viwm release binary requires x86-64 glibc (not musl). Seatd is included in the Linux package manifests; service activation remains a host-specific operation.

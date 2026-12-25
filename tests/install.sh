@@ -27,7 +27,7 @@ export PATH="$tmp/bin:$PATH"
 bash "$repo/distro/debian.sh" install >/dev/null
 grep -qx 'sudo apt update' "$MI_TEST_LOG"
 grep -qx 'sudo apt upgrade -y' "$MI_TEST_LOG"
-grep -qx 'sudo apt install -y git build-essential' "$MI_TEST_LOG"
+grep -qx 'sudo apt install -y git build-essential seatd' "$MI_TEST_LOG"
 grep -q '^brew install bash bat podman ' "$MI_TEST_LOG"
 
 # Package manager errors must stop deployment and propagate to the CLI.
@@ -60,12 +60,26 @@ bash "$repo/distro/arch.sh" install >/dev/null
 grep -q '^paru -S --needed --noconfirm bash bash-completion ' "$MI_TEST_LOG"
 ! grep -q '^paru -Syu' "$MI_TEST_LOG"
 ! grep -q 'howdy-git' "$MI_TEST_LOG"
+grep -Eq '^paru -S .* seatd( |$)' "$MI_TEST_LOG"
 
 # Update retains an explicit, system-wide upgrade and rebuild check.
 : > "$MI_TEST_LOG"
 bash "$repo/distro/arch.sh" update >/dev/null
 grep -qx 'paru -Syu --noconfirm' "$MI_TEST_LOG"
 grep -qx 'checkrebuild ' "$MI_TEST_LOG"
+
+# Void uses XBPS and propagates package-manager failures.
+: > "$MI_TEST_LOG"
+bash "$repo/distro/void.sh" install >/dev/null
+grep -Eq '^sudo xbps-install -Sy .* seatd( |$)' "$MI_TEST_LOG"
+bash "$repo/distro/void.sh" update >/dev/null
+grep -qx 'sudo xbps-install -Suy' "$MI_TEST_LOG"
+bash "$repo/distro/void.sh" purge >/dev/null
+grep -qx 'sudo xbps-remove -oy' "$MI_TEST_LOG"
+if MI_FAIL_APT=1 bash "$repo/distro/void.sh" install >/dev/null; then
+  echo 'FAIL: XBPS failure was ignored' >&2
+  exit 1
+fi
 
 # setup must preserve the failing mi exit status, not return its final echo status.
 cat > "$tmp/bin/git" <<'MOCK'

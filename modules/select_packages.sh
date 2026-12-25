@@ -29,6 +29,13 @@ mi_select_packages() {
       [[ -d "$package_dir" ]] && packages+=("${package_dir##*/}")
     done
   fi
+  if [[ "$selection" != all && "$(uname -s)" == Darwin ]]; then
+    local -a linux_filtered=()
+    for package in "${packages[@]}"; do
+      [[ "$package" == viwm ]] || linux_filtered+=("$package")
+    done
+    packages=("${linux_filtered[@]}")
+  fi
   for package in "${packages[@]}"; do
     if [[ ! "$package" =~ ^[a-zA-Z0-9_-]+$ || ! -d "$repo/packages/$package" ]]; then
       printf 'Invalid or unknown package: %s\n' "$package" >&2
