@@ -34,6 +34,7 @@ if bash "$repo/mi" deploy --preset invalid; then exit 1; fi
 source "$repo/modules/select_packages.sh"
 MI_PRESET=potato mi_select_packages "$repo" profile
 [[ " ${packages[*]} " == *" neovim "* ]]
+[[ " ${packages[*]} " == *" viwm "* ]]
 [[ " ${packages[*]} " != *" pi "* ]]
 MI_PRESET=default mi_select_packages "$repo" profile
 [[ " ${packages[*]} " == *" pi "* ]]

@@ -30,6 +30,9 @@ grep -qx '  river' "$tmp/plan"
 sed '/^Configuration deployment/,$d' "$tmp/plan" > "$tmp/packages"
 if grep -qx '  foot' "$tmp/packages"; then exit 1; fi
 grep -qx 'Boxkit: skipped' "$tmp/plan"
+if [[ "$(uname -s)" == Linux && "$(uname -m)" == x86_64 ]]; then
+  grep -qx 'viwm: install latest GitHub release' "$tmp/plan"
+fi
 [[ ! -e "$HOME/.local" && ! -e "$HOME/.bashrc" && ! -e "$MI_TEST_LOG" ]]
 bash "$repo/mi" install --dry-run --preset default > "$tmp/plan"
 grep -qx 'Preset: default' "$tmp/plan"
