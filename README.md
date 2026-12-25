@@ -26,6 +26,10 @@ Positional package names skip host user-service activation and cannot be combine
 
 For container configuration, use `MI_PROFILE=container ./mi deploy` (defaults to the `boxkit-container` preset). Pi configuration is deployed to `~/.pi/agent`; install the Pi CLI separately.
 
+## viwm
+
+On Linux x86-64, host presets selecting the viwm configuration install and update the latest stable GitHub release into `~/.local/bin/viwm`. The release SHA-256 and executable version are checked before replacing the existing binary. The default preset selects viwm; potato does not. The binary requires glibc and compatible system libraries. Sway and Waybar configurations are no longer managed; existing system packages are not automatically uninstalled.
+
 ## Host presets
 
 ```sh

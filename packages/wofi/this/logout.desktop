@@ -1,6 +1,6 @@
 [Desktop Entry]
 Name=Logout
 Comment=Logout from current session
-Exec=swaymsg exit
+Exec=sh -c "pkill -TERM -u $(id -u) -x viwm"
 Terminal=false
 Type=Application

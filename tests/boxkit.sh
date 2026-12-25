@@ -51,6 +51,8 @@ source "$repo/distro/_common.sh"
 deploy_settings() { :; }
 install_basic_packages() { :; }
 mi_update_packages() { :; }
+# Keep the Boxkit regression isolated from viwm network operations.
+mi_viwm_install() { :; }
 : > "$MI_BOXKIT_GIT_LOG"
 perform deploy
 [[ ! -s "$MI_BOXKIT_GIT_LOG" ]]
