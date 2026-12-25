@@ -1,7 +1,7 @@
 {
   "plugins": {
     "diffview-plus.nvim": {
-      "rev": "85618f29e24d19aa03b289eb2037d05f23f866c2",
+      "rev": "b70dd3b9ecbfb327ffc43c77ee66e8edf773a97f",
       "src": "https://github.com/dlyongemallo/diffview-plus.nvim"
     },
     "gitlinker.nvim": {
@@ -18,7 +18,7 @@
       "version": "11.0.0 - 12.0.0"
     },
     "neogit": {
-      "rev": "c8839987084ddcd971f6bee10aeb6de76888c338",
+      "rev": "c0f10e534b0f64518a445d35833b9bc95c224224",
       "src": "https://github.com/NeogitOrg/neogit"
     }
   }
