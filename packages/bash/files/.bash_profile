@@ -9,6 +9,7 @@ if [ "$(uname -s)" = Linux ] && [ -z "$DISPLAY" ] && [ "$(tty)" = "/dev/tty1" ] 
   export GTK_THEME="Adwaita:dark"
   if DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus" \
     "$HOME/.local/bin/viwm" --native --ime /usr/bin/fcitx5 \
+    --xkb-file "$HOME/.config/jp_remap.xkb" \
     --launcher 'wofi --show drun'; then
     exit 0
   fi
