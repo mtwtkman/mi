@@ -41,7 +41,6 @@ alias l="ls -CF"
 alias la="ls -A"
 alias ll="ls -alF"
 alias cdmi="cd ${MI_HOME}"
-alias miup='git -C /home/me/.local/mi fetch && git -C /home/me/.local/mi reset --hard origin/main'
 
 ### TOOL ###
 # FZF

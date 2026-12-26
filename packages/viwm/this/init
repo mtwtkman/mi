@@ -3,7 +3,6 @@
 dbus-update-activation-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE
 
 # Start optional services only if not already running:
-pipewire &
 swayidle -w before-sleep 'swaylock -f -c 000000' &
 kanshi &
 mako &
