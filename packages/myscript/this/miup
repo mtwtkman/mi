@@ -5,10 +5,17 @@ if [ $(git -C $MI_HOME status --short | wc -l) -gt 0 ]; then
   echo 'There are modifications. Abort.'
   exit 0
 fi
-git -C $MI_HOME diff origin/main
-read -p 'Update? [y/N]' answer
-if [ "${answer,,}" != "y" ]; then
-  echo "Ensure it by yourself."
+
+if [ $(git -C $MI_HOME diff origin/main | wc -l) == 0 ]; then
+  echo 'No update found. Bye.'
   exit 0
 fi
+
+read -p 'Update? [y/N]' answer
+
+if [ "${answer,,}" != "y" ]; then
+  echo "Ensure it by yourself at ${MI_HOME}"
+  exit 0
+fi
+
 git -C $MI_HOME reset --hard origin/main
