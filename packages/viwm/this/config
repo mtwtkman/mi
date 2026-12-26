@@ -1,6 +1,6 @@
 multi_monitor = true
 
-launcher = wofi --show drun
+terminal = foot
 
 font = Hack Nerd Font
 font_size = 16
