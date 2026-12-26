@@ -21,7 +21,8 @@ Environment:
   MI_PRESET         Preset name; defaults to default (host) or boxkit-container.
   MI_PROFILE        host (default) or container.
                     container permits deploy only and defaults to copying
-                    git, pi and neovim configuration.
+                    git, codex and neovim configuration. Installs Codex CLI if selected
+                    and missing.
   MI_PACKAGES       Space-separated Mi configuration package names.
                     Overrides the default selection for deploy and restricts
                     sweep to the specified packages.
@@ -85,7 +86,8 @@ Cannot be combined with MI_PACKAGES.
 
 Environment:
   MI_PROFILE        host (default) or container; container copies git,
-                    pi and neovim configuration by default.
+                    codex and neovim configuration by default; installs Codex CLI
+                    if selected and missing.
   MI_PACKAGES       Space-separated package names. Restricts deployment,
                     forces copy mode, and skips host service activation.
   HOME              Target HOME; selected deployments accept relative paths.

@@ -9,7 +9,6 @@ dest="$(bash ./location)"
 # A preset may replace the payload, but never the destination script.
 # Keep normal link/copy semantics and avoid writing through repository links.
 payload="$PWD"
-layout="$PWD"
 if [[ "${MI_PROFILE:-host}" != container && -z "${MI_PACKAGES:-}" ]]; then
   candidate="$here/../profiles/${MI_PRESET:-default}/overrides/$target"
   if [[ -d "$candidate" ]]; then
@@ -33,17 +32,7 @@ create_link()
   green "Deployed ${MI_DEPLOY_MODE:-link} of $1 to $2"
 }
 
-if [ -f "$layout/recursive-files" ] && [ -d files ]; then
-  while IFS= read -r -d '' f; do
-    relative="${f#./files/}"
-    # Pi keybindings are a default, not a replacement for a local override.
-    if [[ "$target" == pi && "$relative" == keybindings.json &&
-          ( -e "$dest/$relative" || -L "$dest/$relative" ) ]]; then
-      continue
-    fi
-    create_link "$payload/files/$relative" "$dest/$relative"
-  done < <(find ./files -type f -print0)
-elif [ -d "files" ]; then
+if [ -d "files" ]; then
   mkdir -p -- "$dest"
   while IFS= read -r -d '' f; do
     src="$(cd -- "$(dirname -- "$f")" && pwd)/$(basename -- "$f")"

@@ -47,12 +47,7 @@ for package in "${packages[@]}"; do
     printf 'Invalid destination for package %s\n' "$package" >&2
     exit 1
   }
-  if [[ -f "$package_dir/recursive-files" && -d "$package_dir/files" ]]; then
-    while IFS= read -r -d '' source; do
-      relative="${source#"$package_dir/files/"}"
-      collect "$destination/$relative.mi.bk"
-    done < <(find "$package_dir/files" -type f -print0)
-  elif [[ -d "$package_dir/files" ]]; then
+  if [[ -d "$package_dir/files" ]]; then
     while IFS= read -r -d '' source; do
       collect "$destination/${source##*/}.mi.bk"
     done < <(find "$package_dir/files" -mindepth 1 -maxdepth 1 -print0)

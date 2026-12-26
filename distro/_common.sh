@@ -4,6 +4,7 @@ source "${here}/../modules/message.sh"
 source "${here}/../modules/select_packages.sh"
 source "${here}/../modules/boxkit.sh"
 source "${here}/../modules/viwm.sh"
+source "${here}/../modules/codex.sh"
 source "${here}/../modules/preset.sh"
 
 # Print a manifest-derived list without invoking any package manager.
@@ -54,6 +55,10 @@ deploy_settings()
   mi_select_packages "$here/.." profile "$@" || return 1
   for target in "${packages[@]}"
   do
+    if [[ "${MI_PROFILE:-host}" == container && "$target" == codex ]]; then
+      blue "Ensure Codex CLI is installed."
+      mi_codex_install || { red "Failed to install Codex CLI."; return 1; }
+    fi
     blue "Deploy ${target} configs."
     if bash "${here}/../modules/deploy.sh" "${target}"; then
       green "Done."

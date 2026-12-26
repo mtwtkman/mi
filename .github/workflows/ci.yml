@@ -34,6 +34,8 @@ jobs:
         shell: bash
         run: |
           bash tests/deploy.sh
+          bash tests/codex.sh
+          bash tests/integration-deploy.sh
           bash tests/install.sh
           bash tests/preset.sh
           bash tests/overrides.sh
