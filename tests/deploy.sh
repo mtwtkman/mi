@@ -54,20 +54,12 @@ bash "$repo/modules/deploy.sh" neovim
 test -L "$HOME/.config/nvim"
 test "$(readlink "$HOME/.config/nvim")" = "$repo/packages/neovim/this"
 
-bash "$repo/modules/deploy.sh" pi
-test -L "$HOME/.pi/agent/settings.json"
-test "$(readlink "$HOME/.pi/agent/settings.json")" = "$repo/packages/pi/files/settings.json"
-# A fresh host gets the repository's prompt-history bindings.
-pi_keys="$HOME/.pi/agent/keybindings.json"
-pi_default_keys="$repo/packages/pi/files/keybindings.json"
-test -L "$pi_keys"
-test "$(readlink "$pi_keys")" = "$pi_default_keys"
+bash "$repo/modules/deploy.sh" bash
+test -L "$HOME/.bashrc"
+test "$(readlink "$HOME/.bashrc")" = "$repo/packages/bash/files/.bashrc"
 
-# Pi must not use XDG_CONFIG_HOME.
+# Codex must not use XDG_CONFIG_HOME.
 export XDG_CONFIG_HOME="$HOME/xdg-config"
-bash "$repo/modules/deploy.sh" pi
-test -L "$HOME/.pi/agent/settings.json"
-
 # Codex must deploy into a fresh HOME without replacing its state directory.
 bash "$repo/modules/deploy.sh" codex
 test -d "$HOME/.codex"
@@ -85,7 +77,7 @@ bash "$repo/mi" deploy
 bash "$repo/mi" deploy
 
 test -L "$HOME/.config/nvim"
-test -L "$HOME/.pi/agent/settings.json"
+test -L "$HOME/.codex/hooks.json"
 test -L "$HOME/.config/git"
 test -L "$HOME/.bashrc"
 grep -Fq 'export SSH_AUTH_SOCK="${XDG_RUNTIME_DIR}/ssh-agent.sock"' "$HOME/.bashrc"
@@ -120,22 +112,9 @@ mkdir -p "$tmp/ssh-runtime"
 test -f "$HOME/.config/systemd/user/ssh-agent.service"
 grep -Fq "ExecStart=/usr/bin/ssh-agent -D -a %t/ssh-agent.sock" "$HOME/.config/systemd/user/ssh-agent.service"
 test ! -e "$HOME/.config/nvim.mi.bk"
-test ! -e "$HOME/.pi/agent/settings.json.mi.bk"
-test "$(readlink "$pi_keys")" = "$pi_default_keys"
-key_backups=("$pi_keys".mi.bk*)
-test "${#key_backups[@]}" -eq 0
-
-# A local symlink (including a dangling one) is owned by the user.
-rm -- "$pi_keys"
-ln -s "$tmp/custom-pi-keys" "$pi_keys"
-bash "$repo/modules/deploy.sh" pi
-test "$(readlink "$pi_keys")" = "$tmp/custom-pi-keys"
-printf 'local host keys\n' > "$tmp/custom-pi-keys"
-bash "$repo/modules/deploy.sh" pi
-test "$(readlink "$pi_keys")" = "$tmp/custom-pi-keys"
-grep -qx 'local host keys' "$pi_keys"
-key_backups=("$pi_keys".mi.bk*)
-test "${#key_backups[@]}" -eq 0
+test ! -e "$HOME/.codex/hooks.json.mi.bk"
+hook_backups=("$HOME/.codex/hooks.json".mi.bk*)
+test "${#hook_backups[@]}" -eq 0
 
 # A selected host deployment must refuse the real account HOME without changing links.
 # Override account lookup to simulate a conventional HOME in this isolated test.
@@ -177,13 +156,13 @@ test ! -e "$target_home/.config/nvim.mi.bk"
 mkdir -p "$tmp/relative-root"
 (
   cd "$tmp/relative-root"
-  MI_PACKAGES='pi' HOME=./nested/home bash "$repo/mi" deploy
+  MI_PACKAGES='codex' HOME=./nested/home bash "$repo/mi" deploy
 )
-test -f "$tmp/relative-root/nested/home/.pi/agent/settings.json"
-test ! -L "$tmp/relative-root/nested/home/.pi/agent/settings.json"
-test ! -L "$tmp/relative-root/nested/home/.pi/agent/keybindings.json"
-cmp "$tmp/relative-root/nested/home/.pi/agent/keybindings.json" "$pi_default_keys"
-test ! -e "$repo/packages/pi/nested/home/.pi/agent/settings.json"
+test -f "$tmp/relative-root/nested/home/.codex/hooks.json"
+test ! -L "$tmp/relative-root/nested/home/.codex/hooks.json"
+test ! -L "$tmp/relative-root/nested/home/.codex/mako/notify.py"
+cmp "$tmp/relative-root/nested/home/.codex/mako/notify.py" "$repo/packages/codex/this/mako/notify.py"
+test ! -e "$repo/packages/codex/nested/home/.codex/hooks.json"
 
 # A relative spelling of the host account HOME must still be rejected.
 (
@@ -224,29 +203,36 @@ export HOME="$container_home"
 export XDG_CONFIG_HOME="$HOME/.config"
 export MI_PROFILE=container
 unset MI_PACKAGES MI_DEPLOY_MODE
-mkdir -p "$HOME/.pi/agent/extensions" "$HOME/.pi/agent/sessions"
-printf "private\n" > "$HOME/.pi/agent/auth.json"
-printf "custom keys\n" > "$HOME/.pi/agent/keybindings.json"
-printf "custom\n" > "$HOME/.pi/agent/extensions/custom.ts"
+# An already installed CLI makes this test entirely offline.
+mkdir -p "$HOME/.local/bin" "$HOME/.codex/sessions" "$HOME/.pi/agent"
+printf '#!/bin/sh\nprintf "codex-cli 0.180.0\\n"\n' > "$HOME/.local/bin/codex"
+chmod +x "$HOME/.local/bin/codex"
+printf 'private\n' > "$HOME/.codex/auth.json"
+printf 'custom config\n' > "$HOME/.codex/config.toml"
+printf 'session\n' > "$HOME/.codex/sessions/keep"
+printf 'legacy user data\n' > "$HOME/.pi/agent/auth.json"
+printf 'legacy backup\n' > "$HOME/.pi/agent/settings.json.mi.bk"
 bash "$repo/mi" deploy
-grep -qx private "$HOME/.pi/agent/auth.json"
-grep -qx 'custom keys' "$HOME/.pi/agent/keybindings.json"
-grep -qx custom "$HOME/.pi/agent/extensions/custom.ts"
-test -f "$HOME/.pi/agent/extensions/mako/index.ts"
-test ! -L "$HOME/.pi/agent/extensions/mako/index.ts"
+grep -qx private "$HOME/.codex/auth.json"
+grep -qx 'custom config' "$HOME/.codex/config.toml"
+grep -qx session "$HOME/.codex/sessions/keep"
+grep -qx 'legacy user data' "$HOME/.pi/agent/auth.json"
+test ! -e "$HOME/.pi/agent/settings.json"
+test -d "$HOME/.codex"
+test ! -L "$HOME/.codex"
 test -d "$HOME/.config/git"
 test ! -L "$HOME/.config/git"
-test -f "$HOME/.pi/agent/settings.json"
-test ! -L "$HOME/.pi/agent/settings.json"
+test -f "$HOME/.codex/hooks.json"
+test ! -L "$HOME/.codex/hooks.json"
+test -f "$HOME/.codex/mako/notify.py"
+test ! -L "$HOME/.codex/mako/notify.py"
+test -d "$HOME/.config/nvim"
 test ! -e "$HOME/.config/foot"
 test ! -e "$HOME/.bashrc"
 test ! -e "$HOME/.config/systemd/user/ssh-agent.service"
 bash "$repo/mi" deploy
-test ! -e "$HOME/.pi/agent/settings.json.mi.bk"
-test ! -L "$HOME/.pi/agent/keybindings.json"
-grep -qx 'custom keys' "$HOME/.pi/agent/keybindings.json"
-key_backups=("$HOME/.pi/agent/keybindings.json".mi.bk*)
-test "${#key_backups[@]}" -eq 0
+hook_backups=("$HOME/.codex/hooks.json".mi.bk*)
+test "${#hook_backups[@]}" -eq 0
 
 # Opt-in package selection for an additional 'this' package.
 export MI_PACKAGES="neovim"
@@ -256,20 +242,21 @@ test ! -L "$HOME/.config/nvim"
 
 # Modified copy deployments generate timestamped backups without conflicts.
 unset MI_PACKAGES
-printf 'modified\n' > "$HOME/.pi/agent/settings.json"
+printf 'modified\n' > "$HOME/.codex/hooks.json"
 bash "$repo/mi" deploy
-backups=("$HOME/.pi/agent/settings.json".mi.bk.????????T??????Z*)
+backups=("$HOME/.codex/hooks.json".mi.bk.????????T??????Z*)
 test "${#backups[@]}" -eq 1
 grep -qx modified "${backups[0]}"
-printf 'modified again\n' > "$HOME/.pi/agent/settings.json"
+printf 'modified again\n' > "$HOME/.codex/hooks.json"
 bash "$repo/mi" deploy
-backups=("$HOME/.pi/agent/settings.json".mi.bk.????????T??????Z*)
+backups=("$HOME/.codex/hooks.json".mi.bk.????????T??????Z*)
 test "${#backups[@]}" -eq 2
-cmp "$HOME/.pi/agent/settings.json" "$repo/packages/pi/files/settings.json"
-MI_PACKAGES=pi bash "$repo/mi" sweep --force
+cmp "$HOME/.codex/hooks.json" "$repo/packages/codex/this/hooks.json"
+MI_PACKAGES=codex bash "$repo/mi" sweep --force
 test ! -e "${backups[0]}"
 test ! -e "${backups[1]}"
-grep -qx private "$HOME/.pi/agent/auth.json"
+grep -qx private "$HOME/.codex/auth.json"
+grep -qx 'legacy backup' "$HOME/.pi/agent/settings.json.mi.bk"
 
 # Invalid package selections must fail through the top-level CLI.
 export MI_PACKAGES="does-not-exist"
@@ -284,7 +271,7 @@ source "$repo/modules/select_packages.sh"
 export MI_PROFILE=container
 unset MI_PACKAGES
 mi_select_packages "$repo"
-test "${packages[*]}" = 'git pi neovim'
+test "${packages[*]}" = 'git codex neovim'
 export MI_PACKAGES='neovim git'
 mi_select_packages "$repo"
 test "${packages[*]}" = 'neovim git'

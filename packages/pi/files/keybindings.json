@@ -1,6 +1,0 @@
-{
-  "app.model.cycleForward": [],
-  "app.model.cycleBackwar": [],
-  "tui.editor.historyPrevious": "ctrl+p",
-  "tui.editor.historyNext": "ctrl+n"
-}
