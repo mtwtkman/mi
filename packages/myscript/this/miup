@@ -6,10 +6,14 @@ if [ $(git -C $MI_HOME status --short | wc -l) -gt 0 ]; then
   exit 0
 fi
 
-if [ $(git -C $MI_HOME diff origin/main | wc -l) == 0 ]; then
+df=$(git -C $MI_HOME diff origin/main)
+
+if [ $(echo $df | wc -l) == 0 ]; then
   echo 'No update found. Bye.'
   exit 0
 fi
+
+echo ${df}
 
 read -p 'Update? [y/N]' answer
 
