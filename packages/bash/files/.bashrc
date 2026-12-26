@@ -7,7 +7,7 @@ export PROMPT_COMMAND="history -a; history -c; history -r; $PROMPT_COMMAND"
 export HISTCONTROL=ignoreboth:erasedups
 
 # ENVVAR
-MI_HOME="${HOME}/.local/mi"
+export MI_HOME="${HOME}/.local/mi"
 LC_ALL=C
 export PATH="${HOME}/.local/bin:${PATH}"
 export XDG_CONFIG_HOME="${HOME}/.config"
