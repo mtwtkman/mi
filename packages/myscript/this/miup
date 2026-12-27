@@ -1,25 +1,56 @@
 #!/bin/bash
+set -euo pipefail
 
-git -C $MI_HOME fetch
-if [ $(git -C $MI_HOME status --short | wc -l) -gt 0 ]; then
-  echo 'There are modifications. Abort.'
-  exit 0
-fi
+: "${MI_HOME:?MI_HOME is not set}"
+git_mi() {
+  git -C "$MI_HOME" "$@"
+}
 
-df=$(git -C $MI_HOME diff origin/main)
+require_clean_main() {
+  local branch status
+  branch=$(git_mi symbolic-ref --quiet HEAD) || {
+    echo 'Not on main. Abort.' >&2
+    return 1
+  }
+  if [[ "$branch" != refs/heads/main ]]; then
+    echo 'Not on main. Abort.' >&2
+    return 1
+  fi
+  status=$(git_mi status --porcelain --untracked-files=all --ignore-submodules=none)
+  if [[ -n "$status" ]]; then
+    echo 'There are modifications. Abort.' >&2
+    return 1
+  fi
+}
 
-if [ $(echo $df | wc -l) == 0 ]; then
+require_clean_main
+git_mi fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
+head=$(git_mi rev-parse --verify HEAD)
+target=$(git_mi rev-parse --verify refs/remotes/origin/main)
+
+if [[ "$head" == "$target" ]]; then
   echo 'No update found. Bye.'
   exit 0
 fi
 
-echo ${df}
+if ! git_mi merge-base --is-ancestor "$head" "$target"; then
+  echo 'Local main is ahead of or diverges from origin/main. Abort.' >&2
+  exit 1
+fi
 
-read -p 'Update? [y/N]' answer
+git_mi --no-pager diff --no-ext-diff --no-textconv "$head" "$target" --
 
-if [ "${answer,,}" != "y" ]; then
+if ! read -r -p 'Update? [y/N] ' answer || [[ "${answer,,}" != y ]]; then
   echo "Ensure it by yourself at ${MI_HOME}"
   exit 0
 fi
 
-git -C $MI_HOME reset --hard origin/main
+# Recheck after the prompt: the checkout may have changed while waiting.
+require_clean_main
+if [[ "$(git_mi rev-parse --verify HEAD)" != "$head" ]]; then
+  echo 'Local main changed during confirmation. Abort.' >&2
+  exit 1
+fi
+
+# Merge the exact commit shown in the preview; never reset or auto-stash.
+git_mi merge --ff-only --no-edit --no-autostash --no-overwrite-ignore "$target"
