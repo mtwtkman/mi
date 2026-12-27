@@ -1,7 +1,7 @@
 [Desktop Entry]
 Name=Shutdown
 Comment=Shutdown
-Exec=shutdown now
+Exec=sh -c "printf '%%s\\\\n' Cancel Shutdown | wofi --dmenu --prompt 'Shutdown?' --lines 2 --sort-order default --cache-file /dev/null | grep -qx Shutdown && shutdown now"
 Icon=system-shutdown
 Terminal=false
 Type=Application
