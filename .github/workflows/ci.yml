@@ -28,13 +28,14 @@ jobs:
           set -euo pipefail
           while IFS= read -r -d '' file; do
             bash -n "$file"
-          done < <(git ls-files -z -- '*.sh' 'mi' 'setup' 'packages/*/location' 'packages/myscript/this/box-midep' 'packages/myscript/this/box-misweep' 'packages/myscript/this/box-mireplace' 'packages/myscript/this/ts-install')
+          done < <(git ls-files -z -- '*.sh' 'mi' 'setup' 'packages/*/location' 'packages/myscript/this/box-midep' 'packages/myscript/this/box-misweep' 'packages/myscript/this/box-mireplace' 'packages/myscript/this/ts-install' 'packages/myscript/this/miup')
 
       - name: Run deployment regression tests
         shell: bash
         run: |
           bash tests/deploy.sh
           bash tests/codex.sh
+          bash tests/miup.sh
           bash tests/integration-deploy.sh
           bash tests/install.sh
           bash tests/preset.sh

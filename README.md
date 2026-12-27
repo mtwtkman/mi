@@ -22,6 +22,8 @@ MI_PACKAGES="neovim git" HOME=/path/to/container/home ./mi deploy  # Copy select
 ./mi sweep    # Review and remove Mi backup files (confirmation required)
 ```
 
+Use `miup` to preview and confirm an update of the checkout at `MI_HOME`. It updates only a clean local `main` by fast-forward from `origin/main`; local-only commits, other branches, detached HEAD and working-tree changes are never reset.
+
 Positional package names skip host user-service activation and cannot be combined with `MI_PACKAGES`, which retains its existing copy-to-alternate-HOME behavior.
 
 For container configuration, use `MI_PROFILE=container ./mi deploy` (defaults to the `boxkit-container` preset). The container preset deploys Git, Codex and Neovim configuration and installs the Codex CLI using the official standalone installer if it is not already available. See [container deployment](docs/container.md).
