@@ -43,8 +43,22 @@ cmp "$HOME/.codex/hooks.json" "$repo/packages/codex/this/hooks.json"
 [[ ! -L "$HOME/.codex/hooks.json" && ! -e "$HOME/.bashrc" ]]
 printf 'download\ninstaller\n' > "$tmp/expected"
 cmp "$MI_TEST_LOG" "$tmp/expected"
+cp -a "$HOME" "$tmp/before"
 bash "$repo/mi" deploy
 cmp "$MI_TEST_LOG" "$tmp/expected"
+diff -r --no-dereference "$tmp/before" "$HOME"
+
+# A failed comparison must leave even a locally modified copy in place.
+printf 'local edit\n' > "$HOME/.config/git/local"
+cp -a "$HOME" "$tmp/edited"
+mkdir "$tmp/broken"
+printf '#!/bin/sh\nexit 2\n' > "$tmp/broken/diff"
+chmod +x "$tmp/broken/diff"
+if PATH="$tmp/broken:$PATH" bash "$repo/mi" deploy git; then
+  echo 'Expected comparison failure' >&2
+  exit 1
+fi
+diff -r --no-dereference "$tmp/edited" "$HOME"
 
 # Selecting unrelated packages or host-mode copies must not fetch the CLI.
 HOME="$tmp/selected" MI_PACKAGES=git bash "$repo/mi" deploy
