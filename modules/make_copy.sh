@@ -10,8 +10,17 @@ dest=${2:?Destination path required}
 mkdir -p -- "$(dirname -- "$dest")"
 
 # Do not rewrite an identical copy on repeated deploys.
-if [ ! -L "$dest" ] && [ -e "$dest" ] && diff -qr -- "$src" "$dest" >/dev/null 2>&1; then
-  exit 0
+if [ ! -L "$dest" ] && [ -e "$dest" ]; then
+  if diff -qr -- "$src" "$dest" >/dev/null; then
+    exit 0
+  else
+    # Only status 1 means different. Never move files on comparison errors.
+    status=$?
+    if (( status != 1 )); then
+      printf 'Cannot compare %s with %s (check diffutils)\n' "$src" "$dest" >&2
+      exit "$status"
+    fi
+  fi
 fi
 
 bash "$here/backup_existing.sh" "$dest"

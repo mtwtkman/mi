@@ -46,7 +46,7 @@ test "$(readlink "$HOME/.codex/hooks.json")" = "$repo/packages/codex/this/hooks.
 
 # The second deployment should not create backup files for unchanged links.
 DISTRO=arch bash "$repo/mi" deploy
-if find "$HOME" -name '*.mi.bk' -print -quit | grep -q .; then
+if find "$HOME" \( -name '*.mi.bk' -o -name '*.mi.bk.*' \) -print -quit | grep -q .; then
   fail "Repeated deployment created backup files"
 fi
 

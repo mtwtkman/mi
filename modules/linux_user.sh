@@ -7,7 +7,10 @@ source_unit="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)/systemd/user
 mkdir -p -- "$unit_dir"
 unit_changed=0
 if [[ -e "$unit" || -L "$unit" ]]; then
-  if ! cmp -s -- "$unit" "$source_unit"; then
+  # Minimal Arch includes coreutils but may lack cmp (diffutils).
+  current="$(sha256sum < "$unit")"
+  expected="$(sha256sum < "$source_unit")"
+  if [[ "$current" != "$expected" ]]; then
     printf "Existing SSH agent unit differs: %s (left unchanged)\n" "$unit" >&2
     exit 1
   fi
