@@ -83,6 +83,41 @@ local function run()
   end)
   vim.fn.chdir(cwd)
   assert(path_ok, path_err)
+
+  -- Exercise native command-line completion (the popup used by :edit and :cd),
+  -- rather than the Insert-mode path provider tested above.
+  local cmdline_dir = tmp .. "/cmdline"
+  vim.fn.mkdir(cmdline_dir .. "/Something", "p")
+  vim.fn.mkdir(cmdline_dir .. "/src", "p")
+  local captured_cmdline, captured_case
+  vim.keymap.set("c", "<F12>", function()
+    captured_cmdline[vim.fn.getcmdline()] = true
+    captured_case[#captured_case + 1] = vim.o.wildignorecase
+    return ""
+  end, { expr = true })
+  vim.fn.chdir(cmdline_dir)
+  local cmdline_ok, cmdline_err = pcall(function()
+    local function check(command, query, insensitive, original)
+      vim.o.wildignorecase = original
+      captured_cmdline, captured_case = {}, {}
+      local keys = ":" .. command .. " " .. query .. "<F12><Tab><F12><Tab><F12><Tab><F12><Esc>"
+      vim.api.nvim_feedkeys(vim.keycode(keys), "xt", false)
+      assert(captured_case[1] == insensitive, "Wrong wildignorecase for " .. command .. " " .. query)
+      assert(captured_cmdline[command .. " Something/"], "Something/ not offered for " .. command .. " " .. query)
+      assert(not not captured_cmdline[command .. " src/"] == insensitive,
+        "Wrong src/ match for " .. command .. " " .. query)
+      assert(vim.o.wildignorecase == original, "wildignorecase leaked after command-line cancellation")
+    end
+    for _, command in ipairs({ "edit", "cd" }) do
+      check(command, "s", true, false)
+      check(command, "S", false, true)
+    end
+  end)
+  vim.keymap.del("c", "<F12>")
+  vim.fn.chdir(cwd)
+  vim.o.wildignorecase = wildignorecase
+  assert(cmdline_ok, cmdline_err)
+
   assert(vim.tbl_contains(vim.opt.completeopt:get(), "fuzzy"))
   vim.bo.filetype = "text"
   assert(#completion.snippet_complete(0, "") == 0)
