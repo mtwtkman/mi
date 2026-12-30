@@ -11,7 +11,10 @@ local function write(ft, content)
 end
 local function run()
   write("ruby", vim.json.encode({ dbg = "require 'debug';binding.break\\n$0" }))
-  write("python", vim.json.encode({ somethingDo = "example", pdb = "import pdb;pdb.set_trace();\\n$0" }))
+  write("python", vim.json.encode({
+    somethingDo = "example", pdb = "import pdb;pdb.set_trace();\\n$0",
+    Something = "upper", src = "lower",
+  }))
   local completion = require("core.completion")
   vim.cmd("enew")
   vim.bo.filetype = "ruby"
@@ -28,6 +31,58 @@ local function run()
   assert(#items == 1 and items[1].word == "somethingDo")
   assert(items[1].user_data.mi_snippet == "example")
   assert(#completion.snippet_complete(0, "dos") == 0)
+  local function words(items)
+    local result = {}
+    for _, item in ipairs(items) do result[item.word] = true end
+    return result
+  end
+  local matches = words(completion.snippet_complete(0, "s"))
+  assert(matches.Something and matches.src and matches.somethingDo)
+  matches = words(completion.snippet_complete(0, "S"))
+  assert(matches.Something and not matches.src and not matches.somethingDo)
+  assert(#completion.snippet_complete(0, "SO") == 0)
+
+  -- Check real native keyword completion without other providers.
+  local saved_auto, saved_complete = vim.o.autocomplete, vim.bo.complete
+  vim.o.autocomplete = false
+  vim.bo.complete = "."
+  local captured
+  vim.keymap.set("i", "<F12>", function()
+    captured = words(vim.fn.complete_info({ "matches" }).matches)
+  end, { buf = 0 })
+  local function keyword_matches(query)
+    captured = nil
+    vim.api.nvim_buf_set_lines(0, 0, -1, false, { "Something src", "" })
+    vim.api.nvim_win_set_cursor(0, { 2, 0 })
+    vim.api.nvim_feedkeys(vim.keycode("i" .. query .. "<C-n><F12><Esc>"), "xt", false)
+    assert(captured, "Completion menu was not inspected")
+    assert(vim.tbl_contains(vim.opt.completeopt:get(), "fuzzy"), "fuzzy was not restored")
+    return captured
+  end
+  matches = keyword_matches("s")
+  assert(matches.Something and matches.src, "lowercase query must ignore case")
+  matches = keyword_matches("S")
+  assert(matches.Something and not matches.src, "uppercase query must respect case")
+  matches = keyword_matches("smth")
+  assert(matches.Something, "lowercase fuzzy matching must remain available")
+  vim.keymap.del("i", "<F12>", { buf = 0 })
+  vim.bo.complete = saved_complete
+  vim.o.autocomplete = saved_auto
+
+  -- Inspect path candidates and verify that command-line settings are restored.
+  vim.fn.writefile({}, tmp .. "/Something")
+  vim.fn.writefile({}, tmp .. "/src")
+  local cwd, wildignorecase = vim.fn.getcwd(), vim.o.wildignorecase
+  vim.fn.chdir(tmp)
+  local path_ok, path_err = pcall(function()
+    matches = words(completion.path_complete(0, "./s"))
+    assert(matches["./Something"] and matches["./src"])
+    matches = words(completion.path_complete(0, "./S"))
+    assert(matches["./Something"] and not matches["./src"])
+    assert(vim.o.wildignorecase == wildignorecase)
+  end)
+  vim.fn.chdir(cwd)
+  assert(path_ok, path_err)
   assert(vim.tbl_contains(vim.opt.completeopt:get(), "fuzzy"))
   vim.bo.filetype = "text"
   assert(#completion.snippet_complete(0, "") == 0)
@@ -36,7 +91,7 @@ local function run()
   assert(vim.fn.maparg("<Tab>", "i") ~= "")
   assert(vim.fn.maparg("<Up>", "i") ~= "")
   assert(vim.fn.maparg("<Down>", "i") ~= "")
-  assert(#vim.api.nvim_get_autocmds({ group = "MiInsertCompletion", event = "InsertCharPre" }) == 0)
+  assert(#vim.api.nvim_get_autocmds({ group = "MiInsertCompletion", event = "InsertCharPre" }) == 1)
   vim.api.nvim_buf_set_lines(0, 0, -1, false, { "abc " })
   vim.api.nvim_win_set_cursor(0, { 1, 3 })
   assert(completion.down_key() == "<C-n>")
