@@ -83,6 +83,92 @@ local function run()
   end)
   vim.fn.chdir(cwd)
   assert(path_ok, path_err)
+
+  -- Exercise native command-line completion (the popup used by :edit and :cd),
+  -- rather than the Insert-mode path provider tested above.
+  local cmdline_dir = tmp .. "/cmdline"
+  vim.fn.mkdir(cmdline_dir .. "/Something", "p")
+  vim.fn.mkdir(cmdline_dir .. "/src", "p")
+  local captured_cmdline, captured_case
+  vim.keymap.set("c", "<F12>", function()
+    captured_cmdline[vim.fn.getcmdline()] = true
+    captured_case[#captured_case + 1] = vim.o.wildignorecase
+    return ""
+  end, { expr = true })
+  vim.fn.chdir(cmdline_dir)
+  local cmdline_ok, cmdline_err = pcall(function()
+    local function check(command, query, insensitive, original)
+      vim.o.wildignorecase = original
+      captured_cmdline, captured_case = {}, {}
+      local keys = ":" .. command .. " " .. query .. "<F12><Tab><F12><Tab><F12><Tab><F12><Esc>"
+      vim.api.nvim_feedkeys(vim.keycode(keys), "xt", false)
+      assert(captured_case[1] == insensitive, "Wrong wildignorecase for " .. command .. " " .. query)
+      assert(captured_cmdline[command .. " Something/"], "Something/ not offered for " .. command .. " " .. query)
+      assert(not not captured_cmdline[command .. " src/"] == insensitive,
+        "Wrong src/ match for " .. command .. " " .. query)
+      assert(vim.o.wildignorecase == original, "wildignorecase leaked after command-line cancellation")
+    end
+    for _, command in ipairs({ "edit", "cd" }) do
+      check(command, "s", true, false)
+      check(command, "S", false, true)
+    end
+
+    -- Use a child Neovim with RPC input for the automatic popup. feedkeys()
+    -- in the parent drains typeahead synchronously and cannot model idle input.
+    local config = vim.api.nvim_get_runtime_file("lua/core/cmdline_completion.lua", false)[1]
+    assert(config, "Command-line completion configuration was not found")
+    local child = vim.fn.jobstart({ vim.v.progpath, "--embed", "--headless", "-u", "NONE", "-i", "NONE" },
+      { rpc = true })
+    assert(child > 0, "Could not start Neovim for automatic completion test")
+    local auto_ok, auto_err = pcall(function()
+      local function rpc(code, ...)
+        return vim.rpcrequest(child, "nvim_exec_lua", code, { ... })
+      end
+      rpc("dofile(...)", config)
+      local function input(keys)
+        vim.rpcrequest(child, "nvim_input", keys)
+      end
+      local function state()
+        return rpc("return { line = vim.fn.getcmdline(), menu = vim.fn.wildmenumode(), case = vim.o.wildignorecase }")
+      end
+      local function check_auto(command, query, insensitive)
+        rpc("vim.o.wildignorecase = ...", not insensitive)
+        -- Real input triggers CmdlineChanged and wildtrigger when typeahead is empty.
+        input(":" .. command .. " " .. query)
+        assert(vim.wait(2000, function()
+          return state().menu == 1
+        end, 20), "Automatic completion did not open for " .. command .. " " .. query)
+        local initial = state()
+        assert(initial.line == command .. " " .. query and initial.case == insensitive)
+        local selected = {}
+        local previous = initial.line
+        for _ = 1, 3 do
+          input("<Tab>")
+          vim.wait(500, function() return state().line ~= previous end, 20)
+          previous = state().line
+          selected[previous] = true
+        end
+        input("<Esc>")
+        assert(vim.wait(2000, function() return state().line == "" end, 20))
+        assert(state().case == (not insensitive), "Automatic completion leaked wildignorecase")
+        assert(selected[command .. " Something/"], "Automatic completion omitted Something/")
+        assert((not not selected[command .. " src/"]) == insensitive,
+          "Automatic completion used the wrong case matching")
+      end
+      for _, command in ipairs({ "edit", "cd" }) do
+        check_auto(command, "s", true)
+        check_auto(command, "S", false)
+      end
+    end)
+    vim.fn.jobstop(child)
+    vim.fn.jobwait({ child }, 1000)
+    assert(auto_ok, auto_err)
+  end)
+  vim.keymap.del("c", "<F12>")
+  vim.fn.chdir(cwd)
+  vim.o.wildignorecase = wildignorecase
+  assert(cmdline_ok, cmdline_err)
+
   assert(vim.tbl_contains(vim.opt.completeopt:get(), "fuzzy"))
   vim.bo.filetype = "text"
   assert(#completion.snippet_complete(0, "") == 0)
