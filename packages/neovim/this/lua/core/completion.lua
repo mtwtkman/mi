@@ -141,6 +141,8 @@ function M.setup()
   vim.api.nvim_create_autocmd({ "InsertEnter", "CursorMovedI", "TextChangedI", "TextChangedP" }, {
     group = group,
     callback = function()
+      -- Ctrl-N/P temporarily inserts the selected word. Keep matching the typed query.
+      if vim.fn.complete_info({ "selected" }).selected >= 0 then return end
       if vim.bo.buftype ~= "prompt" then update_case(before_cursor()) end
     end,
   })
