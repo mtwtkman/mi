@@ -108,9 +108,28 @@ local function run()
         "Wrong src/ match for " .. command .. " " .. query)
       assert(vim.o.wildignorecase == original, "wildignorecase leaked after command-line cancellation")
     end
+    local function check_auto(command, query, insensitive)
+      vim.o.wildignorecase = not insensitive
+      captured_cmdline, captured_case = {}, {}
+      local auto_visible = false
+      -- Feed only the typed command first, leaving typeahead empty so
+      -- wildtrigger() can open the native menu just as it does interactively.
+      vim.defer_fn(function()
+        auto_visible = vim.fn.wildmenumode() == 1
+        vim.api.nvim_feedkeys(vim.keycode("<Tab><F12><Tab><F12><Tab><F12><Esc>"), "t", false)
+      end, 200)
+      vim.api.nvim_feedkeys(vim.keycode(":" .. command .. " " .. query), "xt", false)
+      assert(auto_visible, "Automatic completion did not open for " .. command .. " " .. query)
+      assert(captured_cmdline[command .. " Something/"], "Automatic completion omitted Something/")
+      assert(not not captured_cmdline[command .. " src/"] == insensitive,
+        "Automatic completion used the wrong case matching")
+      assert(vim.o.wildignorecase == not insensitive, "Automatic completion leaked wildignorecase")
+    end
     for _, command in ipairs({ "edit", "cd" }) do
       check(command, "s", true, false)
       check(command, "S", false, true)
+      check_auto(command, "s", true)
+      check_auto(command, "S", false)
     end
   end)
   vim.keymap.del("c", "<F12>")
