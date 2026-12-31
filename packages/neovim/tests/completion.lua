@@ -108,29 +108,61 @@ local function run()
         "Wrong src/ match for " .. command .. " " .. query)
       assert(vim.o.wildignorecase == original, "wildignorecase leaked after command-line cancellation")
     end
-    local function check_auto(command, query, insensitive)
-      vim.o.wildignorecase = not insensitive
-      captured_cmdline, captured_case = {}, {}
-      local auto_visible = false
-      -- Feed only the typed command first, leaving typeahead empty so
-      -- wildtrigger() can open the native menu just as it does interactively.
-      vim.defer_fn(function()
-        auto_visible = vim.fn.wildmenumode() == 1
-        vim.api.nvim_feedkeys(vim.keycode("<Tab><F12><Tab><F12><Tab><F12><Esc>"), "t", false)
-      end, 200)
-      vim.api.nvim_feedkeys(vim.keycode(":" .. command .. " " .. query), "xt", false)
-      assert(auto_visible, "Automatic completion did not open for " .. command .. " " .. query)
-      assert(captured_cmdline[command .. " Something/"], "Automatic completion omitted Something/")
-      assert(not not captured_cmdline[command .. " src/"] == insensitive,
-        "Automatic completion used the wrong case matching")
-      assert(vim.o.wildignorecase == not insensitive, "Automatic completion leaked wildignorecase")
-    end
     for _, command in ipairs({ "edit", "cd" }) do
       check(command, "s", true, false)
       check(command, "S", false, true)
-      check_auto(command, "s", true)
-      check_auto(command, "S", false)
     end
+
+    -- Use a child Neovim with RPC input for the automatic popup. feedkeys()
+    -- in the parent drains typeahead synchronously and cannot model idle input.
+    local config = vim.api.nvim_get_runtime_file("lua/core/cmdline_completion.lua", false)[1]
+    assert(config, "Command-line completion configuration was not found")
+    local child = vim.fn.jobstart({ vim.v.progpath, "--embed", "--headless", "-u", "NONE", "-i", "NONE" },
+      { rpc = true })
+    assert(child > 0, "Could not start Neovim for automatic completion test")
+    local auto_ok, auto_err = pcall(function()
+      local function rpc(code, ...)
+        return vim.rpcrequest(child, "nvim_exec_lua", code, { ... })
+      end
+      rpc("dofile(...)", config)
+      local function input(keys)
+        vim.rpcrequest(child, "nvim_input", keys)
+      end
+      local function state()
+        return rpc("return { line = vim.fn.getcmdline(), menu = vim.fn.wildmenumode(), case = vim.o.wildignorecase }")
+      end
+      local function check_auto(command, query, insensitive)
+        rpc("vim.o.wildignorecase = ...", not insensitive)
+        -- Real input triggers CmdlineChanged and wildtrigger when typeahead is empty.
+        input(":" .. command .. " " .. query)
+        assert(vim.wait(2000, function()
+          return state().menu == 1
+        end, 20), "Automatic completion did not open for " .. command .. " " .. query)
+        local initial = state()
+        assert(initial.line == command .. " " .. query and initial.case == insensitive)
+        local selected = {}
+        local previous = initial.line
+        for _ = 1, 3 do
+          input("<Tab>")
+          vim.wait(500, function() return state().line ~= previous end, 20)
+          previous = state().line
+          selected[previous] = true
+        end
+        input("<Esc>")
+        assert(vim.wait(2000, function() return state().line == "" end, 20))
+        assert(state().case == (not insensitive), "Automatic completion leaked wildignorecase")
+        assert(selected[command .. " Something/"], "Automatic completion omitted Something/")
+        assert((not not selected[command .. " src/"]) == insensitive,
+          "Automatic completion used the wrong case matching")
+      end
+      for _, command in ipairs({ "edit", "cd" }) do
+        check_auto(command, "s", true)
+        check_auto(command, "S", false)
+      end
+    end)
+    vim.fn.jobstop(child)
+    vim.fn.jobwait({ child }, 1000)
+    assert(auto_ok, auto_err)
   end)
   vim.keymap.del("c", "<F12>")
   vim.fn.chdir(cwd)
